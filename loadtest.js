@@ -3,7 +3,7 @@ import { check } from 'k6';
 
 export const options = {
   hosts: {
-    'sushantghadge.com': '200.141.9.168',
+    'sushantghadge.com': '189.72.187.27',
   },
 
   scenarios: {

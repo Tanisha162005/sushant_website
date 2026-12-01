@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
-import Image from 'next/image';
+import { LogIn, UserPlus, ChevronRight } from 'lucide-react';
 
 export const Navbar = () => {
   const { t, lang, toggleLang } = useLanguage();
@@ -40,7 +40,7 @@ export const Navbar = () => {
       if (progressBarRef.current) {
         progressBarRef.current.style.width = `${progress}%`;
       }
-      
+
       ticking = false;
     };
 
@@ -52,7 +52,7 @@ export const Navbar = () => {
     };
 
     window.addEventListener('scroll', onScroll, { passive: true });
-    handleScroll(); // Trigger once on mount
+    handleScroll();
 
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -61,8 +61,6 @@ export const Navbar = () => {
     const sections = ['home', 'about', 'video', 'course', 'brands', 'faq'];
     const observer = new IntersectionObserver(
       (entries) => {
-        let maxVisible = 0;
-        let mostVisibleSection = '';
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             setActiveSection(`#${entry.target.id}`);
@@ -98,144 +96,55 @@ export const Navbar = () => {
       {/* Scroll Progress Bar */}
       <div ref={progressBarRef} className="scroll-progress-bar" style={{ width: '0%' }} />
 
-      <nav
-        style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          width: '100%',
-          zIndex: 50,
-          transition: 'all 0.4s ease',
-          backgroundColor: scrolled ? 'rgba(5, 10, 24, 0.9)' : 'transparent',
-          backdropFilter: scrolled ? 'blur(16px)' : 'none',
-          WebkitBackdropFilter: scrolled ? 'blur(16px)' : 'none',
-          borderBottom: scrolled ? '1px solid rgba(255,255,255,0.06)' : '1px solid transparent',
-          boxShadow: scrolled ? '0 4px 30px rgba(0,0,0,0.4)' : 'none',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            maxWidth: '80rem',
-            margin: '0 auto',
-            width: '100%',
-            padding: '1.25rem clamp(1rem, 4vw, 2.5rem)',
-          }}
-        >
-          {/* Logo — Gradient first letter */}
-          <Link href="/" onClick={closeMenu} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', textDecoration: 'none', position: 'relative', zIndex: 60 }}>
-            <picture>
-              <source media="(max-width: 768px)" srcSet="/logo-mobile.webp" />
-              <img src="/logo.png" alt="Sushant Ghadge Logo" width={150} height={36} style={{ height: '36px', width: 'auto', objectFit: 'contain' }} />
-            </picture>
-            <span style={{
-              fontSize: 'clamp(1rem, 3.5vw, 1.4rem)',
-              fontWeight: 900,
-              letterSpacing: '-0.025em',
-              color: '#fff',
-              whiteSpace: 'nowrap',
-            }}>
-              Sushant Ghadge
+      <nav className="sg-navbar-outer">
+        <div className={`sg-navbar-pill${scrolled ? ' is-scrolled' : ''}`}>
+          {/* Brand Logo */}
+          <Link href="/" onClick={closeMenu} className="sg-brand-link">
+            <span className="sg-brand-avatar">
+              <picture style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '80%', height: '80%' }}>
+                <source media="(max-width: 768px)" srcSet="/logo-mobile.webp" />
+                <img src="/logo.png" alt="Sushant Ghadge Logo" width={32} height={32} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+              </picture>
             </span>
+            <span className="sg-brand-name">Sushant Ghadge</span>
           </Link>
 
-          {/* Desktop Nav Links */}
-          <div className="hidden md:flex" style={{ alignItems: 'center', gap: '2.5rem' }}>
-            {navLinks.map((link) => (
-              <a
-                key={link.href}
-                href={pathname === '/' ? link.href : `/${link.href}`}
-                onClick={(e) => {
-                  if (pathname === '/') {
-                    e.preventDefault();
-                    scrollTo(link.href);
-                  }
-                }}
-                className={activeSection === link.href ? 'nav-link-active' : ''}
-                style={{
-                  fontSize: '0.875rem',
-                  fontWeight: 700,
-                  color: activeSection === link.href ? '#c084fc' : '#9ca3af',
-                  textDecoration: 'none',
-                  transition: 'color 0.2s',
-                  position: 'relative',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = '#c084fc')}
-                onMouseLeave={(e) => (e.currentTarget.style.color = activeSection === link.href ? '#c084fc' : '#9ca3af')}
-              >
-                {link.label}
-                {activeSection === link.href && (
-                  <span style={{
-                    position: 'absolute',
-                    bottom: '-6px',
-                    left: '50%',
-                    transform: 'translateX(-50%)',
-                    width: '4px',
-                    height: '4px',
-                    borderRadius: '50%',
-                    background: '#c084fc',
-                    boxShadow: '0 0 8px rgba(192, 132, 252, 0.6)',
-                  }} />
-                )}
-              </a>
-            ))}
+          {/* Desktop Navigation Links */}
+          <div className="sg-desktop-links">
+            {navLinks.map((link) => {
+              const isActive = pathname === '/' && activeSection === link.href;
+              return (
+                <a
+                  key={link.href}
+                  href={pathname === '/' ? link.href : `/${link.href}`}
+                  onClick={(e) => {
+                    if (pathname === '/') {
+                      e.preventDefault();
+                      scrollTo(link.href);
+                    }
+                  }}
+                  className={`sg-nav-link${isActive ? ' is-active' : ''}`}
+                >
+                  {link.label}
+                </a>
+              );
+            })}
           </div>
 
-          {/* Desktop Actions */}
-          <div className="hidden md:flex" style={{ alignItems: 'center', gap: '1.25rem' }}>
-            {user ? (
-              <Link
-                href="/dashboard"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  fontSize: '0.875rem',
-                  fontWeight: 700,
-                  color: '#fff',
-                  textDecoration: 'none',
-                  backgroundColor: 'rgba(255,255,255,0.06)',
-                  padding: '0.5rem 1rem',
-                  borderRadius: '9999px',
-                  border: '1px solid rgba(255,255,255,0.1)',
-                }}
-              >
-                <div style={{
-                  width: '24px',
-                  height: '24px',
-                  borderRadius: '50%',
-                  backgroundColor: '#a855f7',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '11px',
-                  fontWeight: 800,
-                  color: '#fff',
-                }}>
-                  {user.name.charAt(0).toUpperCase()}
-                </div>
-                <span>Dashboard</span>
-              </Link>
-            ) : (
-              <Link
-                href="/login"
-                style={{
-                  fontSize: '0.875rem',
-                  fontWeight: 700,
-                  color: '#9ca3af',
-                  textDecoration: 'none',
-                  transition: 'color 0.2s',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = '#c084fc')}
-                onMouseLeave={(e) => (e.currentTarget.style.color = '#9ca3af')}
-              >
-                Sign In
-              </Link>
-            )}
+          {/* Desktop Right Actions + Creative Login & Register Panel */}
+          <div className="sg-desktop-actions">
+            {/* Language Pill */}
+            <button
+              type="button"
+              onClick={toggleLang}
+              aria-label="Toggle language"
+              className="sg-lang-pill"
+            >
+              <span className={`sg-lang-item${lang === 'mr' ? ' is-active' : ''}`}>मरा</span>
+              <span className={`sg-lang-item${lang === 'en' ? ' is-active' : ''}`}>ENG</span>
+            </button>
 
-            {/* Join Course Button */}
+            {/* Join Course CTA */}
             <a
               href={pathname === '/' ? '#course' : '/#course'}
               onClick={(e) => {
@@ -244,222 +153,221 @@ export const Navbar = () => {
                   scrollTo('#course');
                 }
               }}
-              style={{
-                backgroundColor: '#fff',
-                color: '#000',
-                padding: '0.625rem 1.5rem',
-                borderRadius: '9999px',
-                fontSize: '0.875rem',
-                fontWeight: 800,
-                textDecoration: 'none',
-                transition: 'all 0.3s',
-                border: 'none',
-                cursor: 'pointer',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#c084fc';
-                e.currentTarget.style.color = '#000';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#fff';
-                e.currentTarget.style.color = '#000';
-              }}
+              className="sg-join-btn"
             >
               {t('joinCourse')}
             </a>
 
-            {/* Language Toggle */}
-            <div
-              onClick={toggleLang}
-              style={{
-                fontSize: '11px',
-                border: '1px solid rgba(255,255,255,0.2)',
-                borderRadius: '9999px',
-                padding: '0.25rem 0.75rem',
-                display: 'flex',
-                gap: '0.5rem',
-                fontWeight: 700,
-                backgroundColor: 'rgba(255,255,255,0.05)',
-                cursor: 'pointer',
-                transition: 'background 0.2s',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.1)')}
-              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.05)')}
-            >
-              <span style={{ color: lang === 'mr' ? '#fff' : '#6b7280', transition: 'color 0.2s' }}>मरा</span>
-              <span style={{ color: lang === 'en' ? '#fff' : '#6b7280', transition: 'color 0.2s' }}>ENG</span>
-            </div>
+            {/* Login & Register Capsule Panel or Authenticated User Pill */}
+            {user ? (
+              <Link href="/dashboard" className="sg-user-pill">
+                <span style={{
+                  width: '26px',
+                  height: '26px',
+                  borderRadius: '50%',
+                  background: 'linear-gradient(135deg, #a855f7 0%, #6366f1 100%)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  color: '#fff',
+                  overflow: 'hidden',
+                  flexShrink: 0,
+                }}>
+                  {user.avatarUrl ? (
+                    <img src={user.avatarUrl} alt={user.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  ) : (
+                    user.name.charAt(0).toUpperCase()
+                  )}
+                </span>
+                <span>Dashboard</span>
+              </Link>
+            ) : (
+              <div className="sg-auth-panel">
+                <Link href="/register" className="sg-auth-register">
+                  <UserPlus style={{ width: 14, height: 14, opacity: 0.85 }} />
+                  <span>Register</span>
+                </Link>
+                <Link href="/login" className="sg-auth-login">
+                  <LogIn style={{ width: 14, height: 14 }} />
+                  <span>Login</span>
+                </Link>
+              </div>
+            )}
           </div>
 
-          {/* Mobile Right */}
-          <div className="flex md:hidden" style={{ alignItems: 'center', gap: '1rem', position: 'relative', zIndex: 60 }}>
-            {user && (
-              <Link href="/dashboard" style={{
-                width: '28px',
-                height: '28px',
-                borderRadius: '50%',
-                backgroundColor: '#a855f7',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '13px',
-                fontWeight: 800,
-                color: '#fff',
-                textDecoration: 'none',
-                border: '1px solid rgba(255,255,255,0.2)',
-                boxShadow: '0 0 10px rgba(168, 85, 247, 0.4)'
-              }}>
-                {user.name.charAt(0).toUpperCase()}
+          {/* Mobile Right Actions (Strictly Android-Friendly with Visible Beautified Login Button) */}
+          <div className="sg-mobile-actions">
+            {user ? (
+              <Link href="/dashboard" aria-label="Dashboard" className="sg-mobile-avatar-btn" onClick={closeMenu}>
+                {user.avatarUrl ? (
+                  <img src={user.avatarUrl} alt={user.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                ) : (
+                  user.name.charAt(0).toUpperCase()
+                )}
+              </Link>
+            ) : (
+              <Link href="/login" onClick={closeMenu} className="sg-mobile-login-btn">
+                <LogIn style={{ width: 13, height: 13, flexShrink: 0 }} />
+                <span>Login</span>
               </Link>
             )}
 
-            <div
+            <button
+              type="button"
               onClick={toggleLang}
-              style={{
-                fontSize: '11px',
-                border: '1px solid rgba(255,255,255,0.2)',
-                borderRadius: '9999px',
-                padding: '0.5rem 1rem',
-                display: 'flex',
-                gap: '0.5rem',
-                fontWeight: 700,
-                backgroundColor: 'rgba(255,255,255,0.05)',
-                cursor: 'pointer',
-              }}
+              aria-label="Toggle language"
+              className="sg-mobile-lang"
             >
-              <span style={{ color: lang === 'mr' ? '#fff' : '#6b7280' }}>मरा</span>
-              <span style={{ color: lang === 'en' ? '#fff' : '#6b7280' }}>ENG</span>
-            </div>
+              <span className={`sg-lang-item${lang === 'mr' ? ' is-active' : ''}`}>मरा</span>
+              <span className={`sg-lang-item${lang === 'en' ? ' is-active' : ''}`}>ENG</span>
+            </button>
 
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '5px',
-                padding: '4px',
-                zIndex: 60,
-              }}
+              className="sg-mobile-menu-btn"
               aria-label="Menu"
+              aria-expanded={mobileMenuOpen}
             >
-              <span style={{ display: 'block', width: '24px', height: '2px', backgroundColor: '#fff', borderRadius: '2px', transition: 'all 0.3s', transform: mobileMenuOpen ? 'translateY(7px) rotate(45deg)' : 'none' }} />
-              <span style={{ display: 'block', width: '24px', height: '2px', backgroundColor: '#fff', borderRadius: '2px', transition: 'all 0.3s', opacity: mobileMenuOpen ? 0 : 1 }} />
-              <span style={{ display: 'block', width: '24px', height: '2px', backgroundColor: '#fff', borderRadius: '2px', transition: 'all 0.3s', transform: mobileMenuOpen ? 'translateY(-7px) rotate(-45deg)' : 'none' }} />
+              <span style={{ display: 'block', width: '16px', height: '2px', backgroundColor: '#fff', borderRadius: '2px', transition: 'all 0.25s', transform: mobileMenuOpen ? 'translateY(6.5px) rotate(45deg)' : 'none' }} />
+              <span style={{ display: 'block', width: '16px', height: '2px', backgroundColor: '#fff', borderRadius: '2px', transition: 'all 0.25s', opacity: mobileMenuOpen ? 0 : 1 }} />
+              <span style={{ display: 'block', width: '16px', height: '2px', backgroundColor: '#fff', borderRadius: '2px', transition: 'all 0.25s', transform: mobileMenuOpen ? 'translateY(-6.5px) rotate(-45deg)' : 'none' }} />
             </button>
           </div>
         </div>
       </nav>
 
-      {/* Mobile Menu Overlay */}
+      {/* Mobile Drawer Overlay (Android-style touch cards + Login/Register panel) */}
       <div
-        className="md:hidden"
+        className="sg-mobile-drawer"
         style={{
-          position: 'fixed',
-          inset: 0,
-          height: '100dvh',
-          minHeight: '100vh',
-          zIndex: 40,
-          backgroundColor: 'rgba(5, 10, 24, 0.98)',
-          backdropFilter: 'blur(30px)',
-          WebkitBackdropFilter: 'blur(30px)',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '2.5rem',
-          padding: '6rem 2rem 3rem',
-          transition: 'all 0.4s ease-in-out',
           opacity: mobileMenuOpen ? 1 : 0,
           visibility: mobileMenuOpen ? 'visible' : 'hidden',
           pointerEvents: mobileMenuOpen ? 'auto' : 'none',
         }}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', alignItems: 'center', width: '100%' }}>
-          {navLinks.map((link) => (
-            <a
-              key={link.href}
-              href={pathname === '/' ? link.href : `/${link.href}`}
-              onClick={(e) => {
-                if (pathname === '/') {
-                  e.preventDefault();
-                  scrollTo(link.href);
-                }
-                closeMenu();
-              }}
-              style={{
-                fontSize: '1.4rem',
-                fontWeight: 800,
-                color: activeSection === link.href ? '#c084fc' : '#f3f4f6',
-                textDecoration: 'none',
-                letterSpacing: '0.5px',
-                textAlign: 'center',
-                transition: 'color 0.2s',
-              }}
-            >
-              {link.label}
-            </a>
-          ))}
+        <div className="sg-mobile-drawer-links">
+          {navLinks.map((link) => {
+            const isActive = pathname === '/' && activeSection === link.href;
+            return (
+              <a
+                key={link.href}
+                href={pathname === '/' ? link.href : `/${link.href}`}
+                onClick={(e) => {
+                  if (pathname === '/') {
+                    e.preventDefault();
+                    scrollTo(link.href);
+                  }
+                  closeMenu();
+                }}
+                className={`sg-mobile-drawer-link${isActive ? ' is-active' : ''}`}
+              >
+                <span>{link.label}</span>
+                <ChevronRight style={{ width: 18, height: 18, opacity: isActive ? 1 : 0.45, color: isActive ? '#c084fc' : '#94a3b8' }} />
+              </a>
+            );
+          })}
         </div>
-        
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.5rem', marginTop: 'auto', width: '100%' }}>
+
+        <div className="sg-mobile-drawer-footer">
           {user ? (
             <Link
               href="/dashboard"
               onClick={closeMenu}
               style={{
-                fontSize: '1.15rem',
-                fontWeight: 700,
-                color: '#c084fc',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '10px',
+                minHeight: '48px',
+                fontSize: '1rem',
+                fontWeight: 800,
+                color: '#ffffff',
                 textDecoration: 'none',
-                border: '1px solid rgba(192, 132, 252, 0.3)',
-                padding: '0.75rem 2rem',
-                borderRadius: '9999px',
+                background: 'rgba(168, 85, 247, 0.16)',
+                border: '1px solid rgba(192, 132, 252, 0.4)',
+                padding: '12px 20px',
+                borderRadius: '16px',
                 width: '100%',
-                textAlign: 'center',
               }}
             >
               Dashboard
             </Link>
           ) : (
-            <Link
-              href="/login"
-              onClick={closeMenu}
-              style={{
-                fontSize: '1.15rem',
-                fontWeight: 700,
-                color: '#fff',
-                textDecoration: 'none',
-                border: '1px solid rgba(255,255,255,0.2)',
-                padding: '0.75rem 2rem',
-                borderRadius: '9999px',
-                width: '100%',
-                textAlign: 'center',
-              }}
-            >
-              Sign In
-            </Link>
+            <div className="sg-mobile-auth-grid">
+              <Link
+                href="/login"
+                onClick={closeMenu}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  minHeight: '48px',
+                  fontSize: '0.96rem',
+                  fontWeight: 800,
+                  color: '#fff',
+                  textDecoration: 'none',
+                  background: 'linear-gradient(135deg, #a855f7 0%, #6366f1 100%)',
+                  border: '1px solid rgba(255,255,255,0.22)',
+                  borderRadius: '16px',
+                  boxShadow: '0 6px 20px rgba(168, 85, 247, 0.35)',
+                }}
+              >
+                <LogIn style={{ width: 16, height: 16 }} />
+                <span>Login</span>
+              </Link>
+              <Link
+                href="/register"
+                onClick={closeMenu}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  minHeight: '48px',
+                  fontSize: '0.96rem',
+                  fontWeight: 700,
+                  color: '#f1f5f9',
+                  textDecoration: 'none',
+                  background: 'rgba(255,255,255,0.06)',
+                  border: '1px solid rgba(255,255,255,0.16)',
+                  borderRadius: '16px',
+                }}
+              >
+                <UserPlus style={{ width: 16, height: 16 }} />
+                <span>Register</span>
+              </Link>
+            </div>
           )}
+
           <a
-            href="#course"
+            href={pathname === '/' ? '#course' : '/#course'}
             onClick={(e) => {
-              e.preventDefault();
-              closeMenu();
-              setTimeout(() => scrollTo('#course'), 300);
+              if (pathname === '/') {
+                e.preventDefault();
+                closeMenu();
+                setTimeout(() => scrollTo('#course'), 300);
+              } else {
+                closeMenu();
+              }
             }}
             style={{
-              background: 'linear-gradient(135deg, #9333ea, #6366f1)',
-              color: '#fff',
-              padding: '1rem 2rem',
-              borderRadius: '9999px',
-              fontSize: '1.15rem',
+              background: '#ffffff',
+              color: '#090b12',
+              minHeight: '50px',
+              padding: '13px 20px',
+              borderRadius: '16px',
+              fontSize: '1rem',
               fontWeight: 800,
               textDecoration: 'none',
-              boxShadow: '0 0 25px rgba(147, 51, 234, 0.4)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
               width: '100%',
-              textAlign: 'center',
+              boxShadow: '0 8px 25px rgba(255, 255, 255, 0.14)',
             }}
           >
             {t('joinCourse')}

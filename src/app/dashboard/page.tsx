@@ -6,10 +6,10 @@ import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
-import { 
-  Download, FileText, Package, PlayCircle, Clock, HardDrive, 
-  BookOpen, ShoppingBag, User, Settings, CheckCircle2, Loader2, 
-  Sparkles, LogOut, ArrowRight, ShieldCheck 
+import {
+  Download, FileText, Package, PlayCircle, Clock, HardDrive,
+  BookOpen, ShoppingBag, User, Settings, CheckCircle2, Loader2,
+  Sparkles, LogOut, ArrowRight, ShieldCheck
 } from 'lucide-react';
 
 interface LessonData {
@@ -91,7 +91,7 @@ export default function DashboardPage() {
             setPurchasedCoursesList(data.data);
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [user]);
 
@@ -192,7 +192,7 @@ export default function DashboardPage() {
 
       <Navbar />
 
-      <main className="container" style={{ flex: 1, paddingTop: '120px', paddingBottom: '80px', position: 'relative', zIndex: 1 }}>
+      <main className="container dashboard-main" style={{ flex: 1, width: '100%', paddingTop: '120px', paddingBottom: '80px', position: 'relative', zIndex: 1 }}>
 
         {/* User Executive Profile Header */}
         <div style={{
@@ -499,10 +499,10 @@ export default function DashboardPage() {
                             <div style={{ padding: '24px 0', borderTop: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
                               <span style={{ fontSize: '0.88rem', color: '#94A3B8' }}>Standard complete course download bundle.</span>
                               {!pdfAsset && !zipAsset && (
-                                <button 
-                                  onClick={() => handleLegacyDownload(course.id)} 
+                                <button
+                                  onClick={() => handleLegacyDownload(course.id)}
                                   disabled={downloadingId === course.id}
-                                  style={{ 
+                                  style={{
                                     padding: '12px 26px', fontSize: '0.85rem', borderRadius: '12px', fontWeight: 700,
                                     background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)', color: '#FFFFFF',
                                     border: '1px solid rgba(255,255,255,0.2)', cursor: 'pointer',
@@ -529,8 +529,8 @@ export default function DashboardPage() {
                     })}
                   </div>
                 ) : (
-                  <div style={{ 
-                    borderRadius: '20px', padding: '60px', textAlign: 'center', 
+                  <div style={{
+                    borderRadius: '20px', padding: '60px', textAlign: 'center',
                     background: 'linear-gradient(145deg, #131824 0%, #0D111A 100%)',
                     border: '1px solid rgba(255, 255, 255, 0.08)', color: '#94A3B8',
                   }}>
@@ -552,17 +552,17 @@ export default function DashboardPage() {
 
             {/* Tab: Downloads */}
             {activeTab === 'downloads' && (
-              <div>
-                <div style={{ marginBottom: '28px' }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ marginBottom: 'clamp(20px, 4vw, 28px)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
-                    <Download style={{ width: 24, height: 24, color: '#34D399' }} />
-                    <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#FFFFFF', letterSpacing: '-0.3px' }}>{t('downloads')}</h2>
+                    <Download style={{ width: 24, height: 24, color: '#34D399', flexShrink: 0 }} />
+                    <h2 style={{ fontSize: 'clamp(1.2rem, 4vw, 1.4rem)', fontWeight: 800, color: '#FFFFFF', letterSpacing: '-0.3px' }}>{t('downloads')}</h2>
                   </div>
                   <p style={{ color: '#94A3B8', fontSize: '0.92rem', lineHeight: 1.6 }}>{t('downloadOffline')}</p>
                 </div>
 
                 {purchasedCoursesList.length > 0 ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                     {purchasedCoursesList.map((course) => {
                       const hasLessons = course.lessons && course.lessons.length > 0;
                       const pdfAsset = course.assets?.find(a => a.assetType === 'pdf');
@@ -570,24 +570,31 @@ export default function DashboardPage() {
 
                       return (
                         <div key={course.id} style={{
-                          borderRadius: '20px', padding: '28px',
+                          borderRadius: '20px', padding: 'clamp(16px, 4vw, 28px)',
                           background: 'linear-gradient(145deg, #131824 0%, #0D111A 100%)',
                           border: '1px solid rgba(255, 255, 255, 0.09)',
                           boxShadow: '0 20px 40px rgba(0,0,0,0.6)',
+                          minWidth: 0,
+                          overflow: 'hidden',
                         }}>
-                          <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#FFFFFF', marginBottom: '16px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                            <span>{course.title}</span>
-                            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#94A3B8' }}>Direct Offline Pack</span>
+                          <h3 style={{
+                            fontSize: 'clamp(1.05rem, 3.8vw, 1.2rem)', fontWeight: 800, color: '#FFFFFF',
+                            marginBottom: '16px', borderBottom: '1px solid rgba(255,255,255,0.08)',
+                            paddingBottom: '12px', display: 'flex', alignItems: 'center',
+                            justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px 12px',
+                          }}>
+                            <span style={{ minWidth: 0, overflowWrap: 'anywhere', lineHeight: 1.35 }}>{course.title}</span>
+                            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#94A3B8', flexShrink: 0 }}>Direct Offline Pack</span>
                           </h3>
 
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                             {/* Workbook & Resources */}
                             {pdfAsset && (
-                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', borderRadius: '12px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                  <FileText style={{ width: 20, height: 20, color: '#60A5FA' }} />
-                                  <div>
-                                    <p style={{ fontWeight: 700, fontSize: '0.92rem', color: '#FFFFFF' }}>Course Workbook (PDF)</p>
+                              <div className="dashboard-list-item" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                                <div className="dashboard-list-item-content" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                  <FileText style={{ width: 20, height: 20, color: '#60A5FA', flexShrink: 0 }} />
+                                  <div style={{ minWidth: 0, flex: 1 }}>
+                                    <p style={{ fontWeight: 700, fontSize: '0.92rem', color: '#FFFFFF', lineHeight: 1.4 }}>Course Workbook (PDF)</p>
                                     <p style={{ fontSize: '0.75rem', color: '#94A3B8' }}>{formatSize(pdfAsset.size)}</p>
                                   </div>
                                 </div>
@@ -595,22 +602,23 @@ export default function DashboardPage() {
                                   onClick={() => handleAssetDownload(course.id, 'pdf')}
                                   disabled={downloadingId === `asset-${course.id}-pdf`}
                                   style={{
-                                    padding: '8px 18px', fontSize: '0.8rem', borderRadius: '10px', fontWeight: 700,
+                                    padding: '10px 18px', fontSize: '0.8rem', borderRadius: '10px', fontWeight: 700,
                                     background: 'linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%)', color: '#FFFFFF',
                                     border: '1px solid rgba(255,255,255,0.2)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px',
+                                    flexShrink: 0, whiteSpace: 'nowrap',
                                   }}
                                 >
-                                  <Download style={{ width: 14, height: 14 }} /> Download
+                                  <Download style={{ width: 14, height: 14, flexShrink: 0 }} /> Download
                                 </button>
                               </div>
                             )}
 
                             {zipAsset && (
-                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', borderRadius: '12px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                  <Package style={{ width: 20, height: 20, color: '#34D399' }} />
-                                  <div>
-                                    <p style={{ fontWeight: 700, fontSize: '0.92rem', color: '#FFFFFF' }}>Course Resources (ZIP Archive)</p>
+                              <div className="dashboard-list-item" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                                <div className="dashboard-list-item-content" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                  <Package style={{ width: 20, height: 20, color: '#34D399', flexShrink: 0 }} />
+                                  <div style={{ minWidth: 0, flex: 1 }}>
+                                    <p style={{ fontWeight: 700, fontSize: '0.92rem', color: '#FFFFFF', lineHeight: 1.4 }}>Course Resources (ZIP Archive)</p>
                                     <p style={{ fontSize: '0.75rem', color: '#94A3B8' }}>{formatSize(zipAsset.size)}</p>
                                   </div>
                                 </div>
@@ -618,42 +626,44 @@ export default function DashboardPage() {
                                   onClick={() => handleAssetDownload(course.id, 'zip')}
                                   disabled={downloadingId === `asset-${course.id}-zip`}
                                   style={{
-                                    padding: '8px 18px', fontSize: '0.8rem', borderRadius: '10px', fontWeight: 700,
+                                    padding: '10px 18px', fontSize: '0.8rem', borderRadius: '10px', fontWeight: 700,
                                     background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)', color: '#FFFFFF',
                                     border: '1px solid rgba(255,255,255,0.2)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px',
+                                    flexShrink: 0, whiteSpace: 'nowrap',
                                   }}
                                 >
-                                  <Download style={{ width: 14, height: 14 }} /> Download
+                                  <Download style={{ width: 14, height: 14, flexShrink: 0 }} /> Download
                                 </button>
                               </div>
                             )}
 
                             {hasLessons && course.lessons!.map((lesson, idx) => (
                               <div key={lesson.id} className="dashboard-list-item" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                                <div className="dashboard-list-item-content" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                                  <PlayCircle style={{ width: 20, height: 20, color: '#34D399' }} />
-                                  <div>
-                                    <p style={{ fontWeight: 700, fontSize: '0.92rem', color: '#FFFFFF' }}>{idx + 1}. {lesson.title}</p>
-                                    <p style={{ fontSize: '0.75rem', color: '#94A3B8' }}>{formatDuration(lesson.duration)} • {formatSize(lesson.fileSize)}</p>
+                                <div className="dashboard-list-item-content" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                  <PlayCircle style={{ width: 20, height: 20, color: '#34D399', flexShrink: 0 }} />
+                                  <div style={{ minWidth: 0, flex: 1 }}>
+                                    <p style={{ fontWeight: 700, fontSize: '0.92rem', color: '#FFFFFF', lineHeight: 1.4, overflowWrap: 'anywhere' }}>{idx + 1}. {lesson.title}</p>
+                                    <p style={{ fontSize: '0.75rem', color: '#94A3B8', marginTop: '2px' }}>{formatDuration(lesson.duration)} • {formatSize(lesson.fileSize)}</p>
                                   </div>
                                 </div>
                                 <button
                                   onClick={() => handleLessonDownload(course.id, lesson.id)}
                                   disabled={downloadingId === `lesson-${lesson.id}`}
                                   style={{
-                                    padding: '8px 18px', fontSize: '0.8rem', borderRadius: '10px', fontWeight: 700,
+                                    padding: '10px 18px', fontSize: '0.8rem', borderRadius: '10px', fontWeight: 700,
                                     background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)', color: '#FFFFFF',
                                     border: '1px solid rgba(255,255,255,0.2)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px',
                                     boxShadow: '0 4px 12px rgba(16, 185, 129, 0.25)',
+                                    flexShrink: 0, whiteSpace: 'nowrap',
                                   }}
                                 >
-                                  <Download style={{ width: 14, height: 14 }} /> Download MP4
+                                  <Download style={{ width: 14, height: 14, flexShrink: 0 }} /> Download MP4
                                 </button>
                               </div>
                             ))}
 
                             {!hasLessons && !pdfAsset && !zipAsset && (
-                              <button onClick={() => handleLegacyDownload(course.id)} style={{ padding: '10px 24px', fontSize: '0.85rem', borderRadius: '12px', fontWeight: 700, background: '#10B981', color: '#FFFFFF', border: 'none', cursor: 'pointer' }}>
+                              <button onClick={() => handleLegacyDownload(course.id)} style={{ padding: '10px 24px', fontSize: '0.85rem', borderRadius: '12px', fontWeight: 700, background: '#10B981', color: '#FFFFFF', border: 'none', cursor: 'pointer', width: '100%', maxWidth: '280px' }}>
                                 {t('download')}
                               </button>
                             )}
@@ -663,7 +673,7 @@ export default function DashboardPage() {
                     })}
                   </div>
                 ) : (
-                  <div style={{ borderRadius: '20px', padding: '60px', textAlign: 'center', background: 'linear-gradient(145deg, #131824 0%, #0D111A 100%)', border: '1px solid rgba(255, 255, 255, 0.08)', color: '#94A3B8' }}>
+                  <div style={{ borderRadius: '20px', padding: 'clamp(32px, 6vw, 60px) clamp(20px, 5vw, 40px)', textAlign: 'center', background: 'linear-gradient(145deg, #131824 0%, #0D111A 100%)', border: '1px solid rgba(255, 255, 255, 0.08)', color: '#94A3B8' }}>
                     <Download style={{ width: 44, height: 44, color: '#34D399', margin: '0 auto 16px', opacity: 0.6 }} />
                     <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#FFFFFF', marginBottom: '8px' }}>No Downloads Available</h3>
                     <p style={{ fontSize: '0.9rem' }}>{t('noDownloads')}</p>
@@ -689,35 +699,35 @@ export default function DashboardPage() {
                       Swipe to see more →
                     </div>
                     <div className="dashboard-table-wrapper">
-                    <table style={{ width: '100%', textAlign: 'left', fontSize: '0.88rem', borderCollapse: 'collapse' }}>
-                      <thead>
-                        <tr style={{ background: 'rgba(255,255,255,0.03)', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-                          <th style={{ padding: '18px 24px', textAlign: 'left', fontWeight: 700, color: '#94A3B8', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1px' }}>{t('course')}</th>
-                          <th style={{ padding: '18px 24px', textAlign: 'left', fontWeight: 700, color: '#94A3B8', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1px' }}>{t('amount')}</th>
-                          <th style={{ padding: '18px 24px', textAlign: 'left', fontWeight: 700, color: '#94A3B8', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1px' }}>Gateway</th>
-                          <th style={{ padding: '18px 24px', textAlign: 'left', fontWeight: 700, color: '#94A3B8', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1px' }}>{t('status')}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {purchasedCoursesList.map((course) => (
-                          <tr key={course.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                            <td style={{ padding: '16px 24px', fontWeight: 700, color: '#FFFFFF' }}>{course.title}</td>
-                            <td style={{ padding: '16px 24px', fontWeight: 700, color: '#34D399' }}>₹{(course.price / 100).toLocaleString()}</td>
-                            <td style={{ padding: '16px 24px', color: '#94A3B8' }}>Razorpay (SSL Encrypted)</td>
-                            <td style={{ padding: '16px 24px' }}>
-                              <span style={{
-                                padding: '5px 14px', borderRadius: '20px', fontSize: '0.72rem', fontWeight: 800,
-                                background: 'rgba(16, 185, 129, 0.15)', color: '#34D399',
-                                border: '1px solid rgba(16, 185, 129, 0.3)', letterSpacing: '0.5px', textTransform: 'uppercase', display: 'inline-flex', alignItems: 'center', gap: '6px',
-                              }}>
-                                <CheckCircle2 style={{ width: 13, height: 13 }} /> {t('successful')}
-                              </span>
-                            </td>
+                      <table style={{ width: '100%', textAlign: 'left', fontSize: '0.88rem', borderCollapse: 'collapse' }}>
+                        <thead>
+                          <tr style={{ background: 'rgba(255,255,255,0.03)', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+                            <th style={{ padding: '18px 24px', textAlign: 'left', fontWeight: 700, color: '#94A3B8', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1px' }}>{t('course')}</th>
+                            <th style={{ padding: '18px 24px', textAlign: 'left', fontWeight: 700, color: '#94A3B8', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1px' }}>{t('amount')}</th>
+                            <th style={{ padding: '18px 24px', textAlign: 'left', fontWeight: 700, color: '#94A3B8', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1px' }}>Gateway</th>
+                            <th style={{ padding: '18px 24px', textAlign: 'left', fontWeight: 700, color: '#94A3B8', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1px' }}>{t('status')}</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody>
+                          {purchasedCoursesList.map((course) => (
+                            <tr key={course.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+                              <td style={{ padding: '16px 24px', fontWeight: 700, color: '#FFFFFF' }}>{course.title}</td>
+                              <td style={{ padding: '16px 24px', fontWeight: 700, color: '#34D399' }}>₹{(course.price / 100).toLocaleString()}</td>
+                              <td style={{ padding: '16px 24px', color: '#94A3B8' }}>Razorpay (SSL Encrypted)</td>
+                              <td style={{ padding: '16px 24px' }}>
+                                <span style={{
+                                  padding: '5px 14px', borderRadius: '20px', fontSize: '0.72rem', fontWeight: 800,
+                                  background: 'rgba(16, 185, 129, 0.15)', color: '#34D399',
+                                  border: '1px solid rgba(16, 185, 129, 0.3)', letterSpacing: '0.5px', textTransform: 'uppercase', display: 'inline-flex', alignItems: 'center', gap: '6px',
+                                }}>
+                                  <CheckCircle2 style={{ width: 13, height: 13 }} /> {t('successful')}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 ) : (
                   <div style={{ borderRadius: '20px', padding: '60px', textAlign: 'center', background: 'linear-gradient(145deg, #131824 0%, #0D111A 100%)', border: '1px solid rgba(255, 255, 255, 0.08)', color: '#94A3B8' }}>
