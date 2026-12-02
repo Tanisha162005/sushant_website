@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Plus, Trash2, GripVertical, ChevronUp, ChevronDown, RefreshCw, Video, Check, AlertCircle, X, Loader2, Download } from 'lucide-react';
+import { Plus, Trash2, GripVertical, ChevronUp, ChevronDown, RefreshCw, Video, Check, AlertCircle, X, Loader2 } from 'lucide-react';
+import { uploadFileToR2, verifyExistingR2Object } from '@/lib/client-r2-upload';
 
 interface LessonData {
   id: string;
@@ -54,7 +55,8 @@ export function LessonManager({ courseId, courseSlug }: LessonManagerProps) {
   const [uploadingLessonId, setUploadingLessonId] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const activeXhrRef = useRef<XMLHttpRequest | null>(null);
+  const [manualVideoKey, setManualVideoKey] = useState('');
+  const abortUploadRef = useRef<(() => void) | null>(null);
 
   // Drag state
   const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -71,62 +73,39 @@ export function LessonManager({ courseId, courseSlug }: LessonManagerProps) {
 
   useEffect(() => { fetchLessons(); }, [fetchLessons]);
 
-  // Upload video to R2 via presigned URL
+  // Upload video to R2 via parallel multipart / presigned URL
   const uploadVideo = async (file: File, lessonId: string, isReplace: boolean = false) => {
     setUploadingLessonId(lessonId);
     setUploadProgress(0);
     setUploadError(null);
 
     try {
-      // 1. Get presigned URL
-      const presignRes = await fetch('/api/upload/presign', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          filename: file.name,
-          mimeType: file.type || 'video/mp4',
-          size: file.size,
-          courseSlug,
-        }),
+      const result = await uploadFileToR2({
+        file,
+        courseSlug,
+        assetType: 'video',
+        onProgress: setUploadProgress,
+        registerAbort: (abortFn) => {
+          abortUploadRef.current = abortFn;
+        },
       });
-      const presignData = await presignRes.json();
-      if (!presignRes.ok || !presignData.success) {
-        throw new Error(presignData.error?.message || presignData.message || 'Failed to get presigned URL');
-      }
+      abortUploadRef.current = null;
 
-      const { presignedUrl, objectKey } = presignData.data;
-
-      // 2. Upload directly to R2
-      await new Promise<void>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        activeXhrRef.current = xhr;
-        xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable) setUploadProgress(Math.round((e.loaded / e.total) * 100));
-        };
-        xhr.onload = () => xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed: ${xhr.status}`));
-        xhr.onerror = () => reject(new Error('Network error (CORS blocked): Check your Cloudflare R2 CORS rules for PUT requests.'));
-        xhr.onabort = () => reject(new Error('Upload cancelled'));
-        xhr.open('PUT', presignedUrl, true);
-        xhr.setRequestHeader('Content-Type', file.type || 'video/mp4');
-        xhr.send(file);
-      });
-
-      activeXhrRef.current = null;
-
-      // 3. Update lesson with new videoKey
+      // Update lesson with new videoKey
       if (isReplace) {
         const res = await fetch(`/api/admin/courses/${courseId}/lessons/${lessonId}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ videoKey: objectKey, fileSize: file.size }),
+          body: JSON.stringify({ videoKey: result.objectKey, fileSize: result.size }),
         });
         if (res.ok) fetchLessons();
       }
 
       setUploadingLessonId(null);
       setUploadProgress(100);
-      return objectKey;
+      return result.objectKey;
     } catch (err) {
+      abortUploadRef.current = null;
       setUploadError(err instanceof Error ? err.message : 'Upload failed');
     } finally {
       setUploadingLessonId(null);
@@ -150,73 +129,81 @@ export function LessonManager({ courseId, courseSlug }: LessonManagerProps) {
     }
   };
 
-  // Add a new lesson
+  // Add a new lesson (by uploading a file OR linking an existing R2 object key)
+  const createLessonRecord = async (videoKey: string, fileSize: number) => {
+    const durationSec = newDuration ? Math.round(parseFloat(newDuration) * 60) : null;
+    const res = await fetch(`/api/admin/courses/${courseId}/lessons`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: newTitle.trim(),
+        description: newDescription.trim() || null,
+        videoKey,
+        duration: durationSec,
+        fileSize,
+      }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.message || 'Failed to save lesson');
+    }
+    setNewTitle('');
+    setNewDescription('');
+    setNewDuration('');
+    setManualVideoKey('');
+    await fetchLessons();
+  };
+
   const handleAddLesson = async (file: File) => {
     if (!newTitle.trim()) return;
     setAddingLesson(true);
+    setUploadError(null);
 
     try {
-      // Upload video first to get objectKey
       const tempId = 'new-lesson';
       setUploadingLessonId(tempId);
       setUploadProgress(0);
 
-      const presignRes = await fetch('/api/upload/presign', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          filename: file.name,
-          mimeType: file.type || 'video/mp4',
-          size: file.size,
-          courseSlug,
-        }),
+      const result = await uploadFileToR2({
+        file,
+        courseSlug,
+        assetType: 'video',
+        onProgress: setUploadProgress,
+        registerAbort: (abortFn) => {
+          abortUploadRef.current = abortFn;
+        },
       });
-      const presignData = await presignRes.json();
-      if (!presignRes.ok || !presignData.success) throw new Error(presignData.message || 'Presign failed');
-
-      const { presignedUrl, objectKey } = presignData.data;
-
-      await new Promise<void>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        activeXhrRef.current = xhr;
-        xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable) setUploadProgress(Math.round((e.loaded / e.total) * 100));
-        };
-        xhr.onload = () => xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed: ${xhr.status}`));
-        xhr.onerror = () => reject(new Error('Network error (CORS blocked): Check your Cloudflare R2 CORS rules for PUT requests.'));
-        xhr.open('PUT', presignedUrl, true);
-        xhr.setRequestHeader('Content-Type', file.type || 'video/mp4');
-        xhr.send(file);
-      });
-
-      activeXhrRef.current = null;
+      abortUploadRef.current = null;
       setUploadingLessonId(null);
 
-      // Create lesson in DB
-      const durationSec = newDuration ? Math.round(parseFloat(newDuration) * 60) : null;
-      await fetch(`/api/admin/courses/${courseId}/lessons`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: newTitle.trim(),
-          description: newDescription.trim() || null,
-          videoKey: objectKey,
-          duration: durationSec,
-          fileSize: file.size,
-        }),
-      });
-
-      setNewTitle('');
-      setNewDescription('');
-      setNewDuration('');
-      await fetchLessons();
+      await createLessonRecord(result.objectKey, result.size);
     } catch (err) {
-      activeXhrRef.current = null;
+      abortUploadRef.current = null;
       setUploadingLessonId(null);
       const msg = err instanceof Error ? err.message : 'Failed to add lesson';
       setUploadError(msg);
     }
 
+    setAddingLesson(false);
+  };
+
+  const handleAddLessonFromR2Key = async () => {
+    if (!newTitle.trim()) {
+      setUploadError('Lesson title is required');
+      return;
+    }
+    if (!manualVideoKey.trim()) {
+      setUploadError('Please enter a Cloudflare R2 object key');
+      return;
+    }
+    setAddingLesson(true);
+    setUploadError(null);
+    try {
+      const result = await verifyExistingR2Object(manualVideoKey, 'video');
+      await createLessonRecord(result.objectKey, result.size);
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Failed to link R2 object key');
+    }
     setAddingLesson(false);
   };
 
@@ -505,7 +492,7 @@ export function LessonManager({ courseId, courseSlug }: LessonManagerProps) {
         <input
           ref={fileInputRef}
           type="file"
-          accept="video/mp4,video/webm"
+          accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.mkv"
           style={{ display: 'none' }}
           onChange={(e) => {
             const file = e.target.files?.[0];
@@ -535,9 +522,31 @@ export function LessonManager({ courseId, courseSlug }: LessonManagerProps) {
           {addingLesson ? (
             <><Loader2 style={{ width: 14, height: 14, animation: 'spin 0.8s linear infinite' }} /> Adding Lesson...</>
           ) : (
-            <><Plus style={{ width: 14, height: 14 }} /> Select Video & Add Lesson</>
+            <><Plus style={{ width: 14, height: 14 }} /> Select Video & Add Lesson (6x Parallel Upload)</>
           )}
         </button>
+
+        <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+          <input
+            placeholder="Or paste Cloudflare R2 Object Key (e.g. courses/.../lesson.mp4)"
+            value={manualVideoKey}
+            onChange={(e) => setManualVideoKey(e.target.value)}
+            style={{ ...inputStyle, flex: 1 }}
+          />
+          <button
+            type="button"
+            disabled={addingLesson || !manualVideoKey.trim()}
+            onClick={handleAddLessonFromR2Key}
+            style={{
+              padding: '0.5rem 0.875rem', borderRadius: '8px', border: 'none',
+              background: 'rgba(168,85,247,0.2)', color: '#D8B4FE',
+              fontSize: '0.75rem', fontWeight: 700, cursor: addingLesson ? 'not-allowed' : 'pointer',
+              opacity: addingLesson || !manualVideoKey.trim() ? 0.55 : 1, whiteSpace: 'nowrap',
+            }}
+          >
+            Link R2 Key
+          </button>
+        </div>
       </div>
     </div>
   );

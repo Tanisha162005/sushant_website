@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { Upload, FileArchive, FileText, Video as VideoIcon, Image as ImageIcon, X, RefreshCw, Check, AlertCircle } from 'lucide-react';
+import { Upload, FileArchive, FileText, Video as VideoIcon, Image as ImageIcon, X, RefreshCw, Check, AlertCircle, Link2 } from 'lucide-react';
+import { uploadFileToR2, verifyExistingR2Object } from '@/lib/client-r2-upload';
 
 interface R2FileUploadProps {
   label: string;
@@ -29,9 +30,13 @@ export function R2FileUpload({
   const [error, setError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
+  const [showKeyInput, setShowKeyInput] = useState<boolean>(false);
+  const [manualKey, setManualKey] = useState<string>('');
+  const [linkingKey, setLinkingKey] = useState<boolean>(false);
+  const [linkedKeyName, setLinkedKeyName] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const activeXhrRef = useRef<XMLHttpRequest | null>(null);
+  const abortUploadRef = useRef<(() => void) | null>(null);
 
   const resetState = () => {
     setSelectedFile(null);
@@ -40,9 +45,30 @@ export function R2FileUpload({
     setSuccess(false);
     setError(null);
     setPreviewUrl(null);
-    if (activeXhrRef.current) {
-      activeXhrRef.current.abort();
-      activeXhrRef.current = null;
+    setLinkedKeyName(null);
+    if (abortUploadRef.current) {
+      abortUploadRef.current();
+      abortUploadRef.current = null;
+    }
+  };
+
+  const handleLinkR2Key = async () => {
+    if (!manualKey.trim()) return;
+    setLinkingKey(true);
+    setError(null);
+    try {
+      const result = await verifyExistingR2Object(manualKey, assetType);
+      setSuccess(true);
+      setProgress(100);
+      setLinkedKeyName(result.objectKey);
+      setShowKeyInput(false);
+      onUploadSuccess(result);
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : 'Failed to verify R2 object key';
+      setError(errMsg);
+      if (onUploadError) onUploadError(errMsg);
+    } finally {
+      setLinkingKey(false);
     }
   };
 
@@ -72,197 +98,29 @@ export function R2FileUpload({
     setError(null);
     setProgress(0);
 
-    const SINGLE_PART_LIMIT = 5 * 1024 * 1024 * 1024; // 5 GB limit for single PUT
-
-    if (file.size > SINGLE_PART_LIMIT) {
-      // ── S3 Chunked Multipart Upload for Multi-GB files (>5 GB, e.g. 11.8 GB ZIP) ──
-      try {
-        const CHUNK_SIZE = 20 * 1024 * 1024; // 20 MB chunks
-        const initRes = await fetch('/api/upload/multipart/init', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            filename: file.name,
-            mimeType: file.type || 'application/octet-stream',
-            size: file.size,
-            courseSlug,
-            chunkSize: CHUNK_SIZE,
-          }),
-        });
-
-        const initData = await initRes.json();
-        if (!initRes.ok || !initData.success) {
-          throw new Error(initData.error?.message || initData.message || 'Failed to initialize multipart upload');
-        }
-
-        const { uploadId, objectKey, partUrls, totalParts } = initData.data;
-        const uploadedParts: { ETag: string; PartNumber: number }[] = [];
-        let bytesUploaded = 0;
-
-        for (let i = 0; i < totalParts; i++) {
-          const partNumber = i + 1;
-          const start = i * CHUNK_SIZE;
-          const end = Math.min(start + CHUNK_SIZE, file.size);
-          const chunk = file.slice(start, end);
-          const partUrl = partUrls[i];
-
-          const etag = await new Promise<string>((resolve, reject) => {
-            const xhr = new XMLHttpRequest();
-            activeXhrRef.current = xhr;
-
-            xhr.upload.onprogress = (e) => {
-              if (e.lengthComputable) {
-                const currentUploaded = bytesUploaded + e.loaded;
-                const percent = Math.round((currentUploaded / file.size) * 100);
-                setProgress(Math.min(percent, 99));
-              }
-            };
-
-            xhr.onload = () => {
-              if (xhr.status >= 200 && xhr.status < 300) {
-                const rawETag = xhr.getResponseHeader('ETag') || xhr.getResponseHeader('etag') || `part-${partNumber}`;
-                resolve(rawETag.replace(/^"|"$/g, ''));
-              } else {
-                reject(new Error(`Part ${partNumber} upload failed with status ${xhr.status}`));
-              }
-            };
-
-            xhr.onerror = () => reject(new Error(`Network/CORS error during upload of part ${partNumber}. Check Cloudflare R2 CORS configuration.`));
-            xhr.onabort = () => reject(new Error('Upload cancelled'));
-
-            xhr.open('PUT', partUrl, true);
-            xhr.setRequestHeader('Content-Type', 'application/octet-stream');
-            xhr.send(chunk);
-          });
-
-          bytesUploaded += chunk.size;
-          uploadedParts.push({ ETag: etag, PartNumber: partNumber });
-        }
-
-        activeXhrRef.current = null;
-
-        // Complete multipart upload
-        const completeRes = await fetch('/api/upload/multipart/complete', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            objectKey,
-            uploadId,
-            parts: uploadedParts,
-            filename: file.name,
-            mimeType: file.type || 'application/octet-stream',
-            size: file.size,
-            assetType,
-          }),
-        });
-
-        const completeData = await completeRes.json();
-        if (!completeRes.ok || !completeData.success) {
-          throw new Error(completeData.error?.message || 'Failed to finalize multipart upload');
-        }
-
-        setUploading(false);
-        setSuccess(true);
-        setProgress(100);
-        onUploadSuccess({
-          objectKey,
-          filename: file.name,
-          mimeType: file.type || 'application/zip',
-          size: file.size,
-        });
-      } catch (err: unknown) {
-        activeXhrRef.current = null;
-        setUploading(false);
-        const errMsg = err instanceof Error ? err.message : 'Multipart upload failed';
-        if (errMsg !== 'Upload cancelled') {
-          setError(errMsg);
-          if (onUploadError) onUploadError(errMsg);
-        }
-      }
-    } else {
-      // ── Direct Cloudflare R2 Presigned Upload for files <= 5 GB ──
-      try {
-        const presignRes = await fetch('/api/upload/presign', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            filename: file.name,
-            mimeType: file.type || (assetType === 'thumbnail' ? 'image/png' : 'application/octet-stream'),
-            size: file.size,
-            courseSlug,
-          }),
-        });
-
-        const presignData = await presignRes.json();
-        if (!presignRes.ok || !presignData.success) {
-          throw new Error(presignData.error?.message || presignData.message || 'Failed to initialize R2 upload');
-        }
-
-        const { presignedUrl, objectKey } = presignData.data;
-
-        await new Promise<void>((resolve, reject) => {
-          const xhr = new XMLHttpRequest();
-          activeXhrRef.current = xhr;
-
-          xhr.upload.onprogress = (e) => {
-            if (e.lengthComputable) {
-              const percent = Math.round((e.loaded / e.total) * 100);
-              setProgress(percent);
-            }
-          };
-
-          xhr.onload = () => {
-            if (xhr.status >= 200 && xhr.status < 300) {
-              resolve();
-            } else {
-              reject(new Error(`Direct R2 upload failed with status ${xhr.status}`));
-            }
-          };
-
-          xhr.onerror = () => reject(new Error('Network error (CORS blocked): Check your Cloudflare R2 bucket CORS configuration for PUT requests.'));
-          xhr.onabort = () => reject(new Error('Upload cancelled'));
-
-          xhr.open('PUT', presignedUrl, true);
-          xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
-          xhr.send(file);
-        });
-
-        activeXhrRef.current = null;
-
-        const confirmRes = await fetch('/api/upload/confirm', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            objectKey,
-            filename: file.name,
-            mimeType: file.type || 'application/octet-stream',
-            size: file.size,
-            assetType,
-          }),
-        });
-
-        const confirmData = await confirmRes.json();
-        if (!confirmRes.ok || !confirmData.success) {
-          throw new Error(confirmData.error?.message || 'Failed to confirm metadata');
-        }
-
-        setUploading(false);
-        setSuccess(true);
-        setProgress(100);
-        onUploadSuccess({
-          objectKey,
-          filename: file.name,
-          mimeType: file.type || 'application/octet-stream',
-          size: file.size,
-        });
-      } catch (err: unknown) {
-        activeXhrRef.current = null;
-        setUploading(false);
-        const errMsg = err instanceof Error ? err.message : 'Upload failed';
-        if (errMsg !== 'Upload cancelled') {
-          setError(errMsg);
-          if (onUploadError) onUploadError(errMsg);
-        }
+    try {
+      const result = await uploadFileToR2({
+        file,
+        courseSlug,
+        assetType,
+        confirmMetadata: true,
+        onProgress: setProgress,
+        registerAbort: (abortFn) => {
+          abortUploadRef.current = abortFn;
+        },
+      });
+      abortUploadRef.current = null;
+      setUploading(false);
+      setSuccess(true);
+      setProgress(100);
+      onUploadSuccess(result);
+    } catch (err: unknown) {
+      abortUploadRef.current = null;
+      setUploading(false);
+      const errMsg = err instanceof Error ? err.message : 'Upload failed';
+      if (errMsg !== 'Upload cancelled') {
+        setError(errMsg);
+        if (onUploadError) onUploadError(errMsg);
       }
     }
   };
@@ -326,7 +184,7 @@ export function R2FileUpload({
             {uploading && (
               <div style={{ marginTop: '0.75rem', width: '100%' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#D8B4FE', marginBottom: '0.25rem' }}>
-                  <span>{selectedFile.size > 5 * 1024 * 1024 * 1024 ? 'Chunked Multipart Uploading to R2...' : 'Uploading directly to Cloudflare R2...'}</span>
+                  <span>{selectedFile.size > 25 * 1024 * 1024 ? 'Parallel Multipart Uploading to R2 (6x)...' : 'Uploading directly to Cloudflare R2...'}</span>
                   <span>{progress}%</span>
                 </div>
                 <div style={{ height: '6px', background: 'rgba(255,255,255,0.1)', borderRadius: '3px', overflow: 'hidden' }}>
@@ -363,6 +221,15 @@ export function R2FileUpload({
               </div>
             )}
           </div>
+        ) : linkedKeyName ? (
+          <div style={{ textAlign: 'center', width: '100%' }}>
+            <p style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#4ade80', wordBreak: 'break-all' }}>
+              {linkedKeyName}
+            </p>
+            <p style={{ fontSize: '0.75rem', color: '#4ade80', marginTop: '0.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem' }}>
+              <Check style={{ width: 14, height: 14 }} /> Linked from Cloudflare R2
+            </p>
+          </div>
         ) : (
           <div style={{ textAlign: 'center' }}>
             <p style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#a89ec8' }}>
@@ -374,6 +241,63 @@ export function R2FileUpload({
           </div>
         )}
       </div>
+
+      {!uploading && !success && (
+        <div>
+          <button
+            type="button"
+            onClick={() => setShowKeyInput(!showKeyInput)}
+            style={{
+              background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+              fontSize: '0.72rem', color: '#a89ec8', display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
+            }}
+          >
+            <Link2 style={{ width: 12, height: 12 }} />
+            {showKeyInput ? 'Hide R2 Object Key input' : 'Already uploaded on Cloudflare R2? Paste Object Key'}
+          </button>
+
+          {showKeyInput && (
+            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.375rem' }}>
+              <input
+                type="text"
+                placeholder="e.g. courses/my-course/file.zip"
+                value={manualKey}
+                onChange={(e) => setManualKey(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleLinkR2Key();
+                  }
+                }}
+                style={{
+                  flex: 1, minWidth: 0, padding: '0.45rem 0.7rem', fontSize: '0.75rem',
+                  background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.12)',
+                  borderRadius: '8px', color: '#eef0f6', outline: 'none',
+                }}
+              />
+              <button
+                type="button"
+                disabled={linkingKey || !manualKey.trim()}
+                onClick={handleLinkR2Key}
+                style={{
+                  padding: '0.45rem 0.85rem', borderRadius: '8px', border: 'none',
+                  background: 'linear-gradient(135deg, #A855F7, #7C3AED)', color: '#fff',
+                  fontSize: '0.75rem', fontWeight: 700, cursor: linkingKey ? 'wait' : 'pointer',
+                  opacity: linkingKey || !manualKey.trim() ? 0.6 : 1, whiteSpace: 'nowrap',
+                }}
+              >
+                {linkingKey ? 'Verifying...' : 'Link Key'}
+              </button>
+            </div>
+          )}
+
+          {error && !selectedFile && (
+            <p style={{ fontSize: '0.72rem', color: '#f87171', marginTop: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+              <AlertCircle style={{ width: 12, height: 12 }} /> {error}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

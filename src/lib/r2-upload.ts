@@ -34,6 +34,7 @@ const MIME_TO_ASSET_FOLDER: Record<string, string> = {
   'video/mp4': 'videos',
   'video/webm': 'videos',
   'video/quicktime': 'videos',
+  'video/x-matroska': 'videos',
 };
 
 /** Maximum file sizes in bytes per category (ZIP & Video support up to 50 GB via Multipart Upload) */

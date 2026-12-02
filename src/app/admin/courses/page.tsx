@@ -4,6 +4,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { Plus, Trash2, BookOpen, X, Loader2, Check, HardDrive, Image as ImageIcon, FileText, FileArchive, Video as VideoIcon, ChevronDown, ChevronUp, AlertCircle, Pencil, Save } from 'lucide-react';
 import { R2FileUpload } from '@/components/admin/R2FileUpload';
 import { LessonManager } from '@/components/admin/LessonManager';
+import { uploadFileToR2, verifyExistingR2Object } from '@/lib/client-r2-upload';
 
 interface CourseData {
   id: string;
@@ -35,6 +36,8 @@ interface StagedLesson {
   uploading: boolean;
   progress: number;
   error: string | null;
+  manualKey?: string;
+  linking?: boolean;
 }
 
 function formatSize(bytes: number): string {
@@ -128,42 +131,34 @@ export default function AdminCoursesPage() {
     const slug = (courseTitle || 'draft-course').toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-');
 
     try {
-      const presignRes = await fetch('/api/upload/presign', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          filename: file.name,
-          mimeType: file.type || 'video/mp4',
-          size: file.size,
-          courseSlug: slug,
-        }),
+      const result = await uploadFileToR2({
+        file,
+        courseSlug: slug,
+        assetType: 'video',
+        onProgress: (progress) => updateStagedLesson(id, { progress }),
       });
 
-      const presignData = await presignRes.json();
-      if (!presignRes.ok || !presignData.success) {
-        throw new Error(presignData.error?.message || presignData.message || 'Failed to generate R2 upload link');
-      }
-
-      const { presignedUrl, objectKey } = presignData.data;
-
-      await new Promise<void>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable) {
-            updateStagedLesson(id, { progress: Math.round((e.loaded / e.total) * 100) });
-          }
-        };
-        xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`HTTP ${xhr.status}`)));
-        xhr.onerror = () => reject(new Error('Network error (CORS blocked): Please enable CORS in your Cloudflare R2 bucket settings for PUT requests.'));
-        xhr.open('PUT', presignedUrl, true);
-        xhr.setRequestHeader('Content-Type', file.type || 'video/mp4');
-        xhr.send(file);
-      });
-
-      updateStagedLesson(id, { uploading: false, progress: 100, videoKey: objectKey, fileSize: file.size });
+      updateStagedLesson(id, { uploading: false, progress: 100, videoKey: result.objectKey, fileSize: result.size });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Upload failed';
       updateStagedLesson(id, { uploading: false, error: msg });
+    }
+  };
+
+  const linkStagedLessonR2Key = async (id: string, rawKey: string) => {
+    updateStagedLesson(id, { linking: true, error: null });
+    try {
+      const result = await verifyExistingR2Object(rawKey, 'video');
+      updateStagedLesson(id, {
+        linking: false,
+        videoKey: result.objectKey,
+        filename: result.filename,
+        fileSize: result.size,
+        progress: 100,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to verify R2 key';
+      updateStagedLesson(id, { linking: false, error: msg });
     }
   };
 
@@ -634,7 +629,7 @@ export default function AdminCoursesPage() {
                                 Click to Select Lesson MP4 Video File
                               </span>
                               <span style={{ fontSize: '0.75rem', color: '#a89ec8', marginTop: '0.25rem' }}>
-                                Supports .mp4, .mov, .webm (No size limit — Direct R2 Presign Upload)
+                                Supports .mp4, .mov, .webm, .mkv (6x Parallel Multipart R2 Upload)
                               </span>
                               <input
                                 type="file"
@@ -649,6 +644,35 @@ export default function AdminCoursesPage() {
                                 }}
                               />
                             </label>
+
+                            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem', alignItems: 'center' }}>
+                              <input
+                                type="text"
+                                placeholder="Or paste Cloudflare R2 Object Key (e.g. courses/my-course/videos/lesson1.mp4)"
+                                value={lesson.manualKey || ''}
+                                onChange={(e) => updateStagedLesson(lesson.id, { manualKey: e.target.value })}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    if (lesson.manualKey?.trim()) linkStagedLessonR2Key(lesson.id, lesson.manualKey);
+                                  }
+                                }}
+                                style={{ ...inputStyle, padding: '0.5rem 0.75rem', fontSize: '0.75rem', flex: 1 }}
+                              />
+                              <button
+                                type="button"
+                                disabled={lesson.linking || !lesson.manualKey?.trim()}
+                                onClick={() => lesson.manualKey && linkStagedLessonR2Key(lesson.id, lesson.manualKey)}
+                                style={{
+                                  padding: '0.5rem 0.875rem', borderRadius: '8px', border: 'none',
+                                  background: 'rgba(168,85,247,0.2)', color: '#D8B4FE',
+                                  fontSize: '0.75rem', fontWeight: 700, cursor: lesson.linking ? 'wait' : 'pointer',
+                                  opacity: lesson.linking || !lesson.manualKey?.trim() ? 0.55 : 1, whiteSpace: 'nowrap',
+                                }}
+                              >
+                                {lesson.linking ? 'Verifying...' : 'Link R2 Key'}
+                              </button>
+                            </div>
                           </div>
                         )}
 
