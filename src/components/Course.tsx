@@ -278,10 +278,69 @@ export const Course = ({ initialCourses = [] }: CourseProps) => {
   const getDisplayPrice = (c: CourseData) => c.price / 100;
   const getOriginalPrice = (c: CourseData) => c.originalPrice ? (c.originalPrice / 100) : (c.price / 100) * 2;
 
-  // Use the first course as the featured course
+  // Use the first course as the featured course (for MobileStickyBuy)
   const featuredCourse = courses[0] || null;
   const isFeaturedPurchased = featuredCourse ? purchasedCourseIds.includes(featuredCourse.id) : false;
   const isFeaturedDownloading = featuredCourse ? downloading === featuredCourse.id : false;
+
+  const renderStructuredDescription = (rawDesc: string) => {
+    const lines = rawDesc
+      .split('\n')
+      .map((line) => line.replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').trim())
+      .filter(Boolean);
+
+    if (lines.length === 0) {
+      return <p className="sg-course-desc-para">Course details will be updated soon.</p>;
+    }
+
+    return lines.map((line, idx) => {
+      const numberedMatch = line.match(/^(\d+)\.\s*(.+)$/);
+      if (numberedMatch) {
+        return (
+          <div key={idx} className="sg-course-desc-item">
+            <span className="sg-course-desc-num">{String(numberedMatch[1]).padStart(2, '0')}</span>
+            <span>{numberedMatch[2].trim()}</span>
+          </div>
+        );
+      }
+
+      const bonusMatch = line.match(/^Bonus\s*Video\s*:\s*(.+)$/i);
+      if (bonusMatch) {
+        return (
+          <div key={idx} className="sg-course-desc-item" style={{ borderColor: 'rgba(251, 191, 36, 0.25)', background: 'rgba(245, 158, 11, 0.06)' }}>
+            <span className="sg-course-desc-num is-bonus">★</span>
+            <span>
+              <strong style={{ color: '#fbbf24' }}>Bonus Video:</strong> {bonusMatch[1].trim()}
+            </span>
+          </div>
+        );
+      }
+
+      const bulletMatch = line.match(/^[*\-•]\s*(.+)$/);
+      if (bulletMatch) {
+        return (
+          <div key={idx} className="sg-course-desc-bullet">
+            <span style={{ color: '#34d399', fontWeight: 800, flexShrink: 0 }}>✓</span>
+            <span>{bulletMatch[1].trim()}</span>
+          </div>
+        );
+      }
+
+      if (line.endsWith(':') || line.endsWith('：')) {
+        return (
+          <div key={idx} className="sg-course-desc-heading">
+            {line}
+          </div>
+        );
+      }
+
+      return (
+        <p key={idx} className="sg-course-desc-para">
+          {line}
+        </p>
+      );
+    });
+  };
 
   return (
     <>
@@ -291,27 +350,134 @@ export const Course = ({ initialCourses = [] }: CourseProps) => {
           <div className="section-header reveal">
             <span className="section-tag">{t('courseTag')}</span>
             <h2 className="section-title" style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-              {(() => {
-                const titleStr = t('courseTitle') as string;
-                const separator = titleStr.includes('–') ? '–' : titleStr.includes('-') ? '-' : null;
-                if (separator) {
-                  const parts = titleStr.split(separator);
-                  return (
-                    <>
-                      <span>{parts[0].trim()}</span>
-                      <span style={{ fontSize: '0.65em', color: '#a855f7', fontWeight: 700 }}>
-                        {separator} {parts.slice(1).join(separator).trim()}
-                      </span>
-                    </>
-                  );
-                }
-                return titleStr;
-              })()}
+              {courses.length > 1 ? (
+                t('coursesSectionTitle')
+              ) : (
+                (() => {
+                  const titleStr = t('courseTitle') as string;
+                  const separator = titleStr.includes('–') ? '–' : titleStr.includes('-') ? '-' : null;
+                  if (separator) {
+                    const parts = titleStr.split(separator);
+                    return (
+                      <>
+                        <span>{parts[0].trim()}</span>
+                        <span style={{ fontSize: '0.65em', color: '#a855f7', fontWeight: 700 }}>
+                          {separator} {parts.slice(1).join(separator).trim()}
+                        </span>
+                      </>
+                    );
+                  }
+                  return titleStr;
+                })()
+              )}
             </h2>
             <p className="section-subtitle">{t('courseSubtitle')}</p>
           </div>
 
-          {featuredCourse ? (
+          {courses.length > 1 ? (
+            <div ref={purchaseCardRef} className="sg-courses-grid">
+              {courses.map((course) => {
+                const displayPrice = getDisplayPrice(course);
+                const originalPrice = getOriginalPrice(course);
+                const discount = originalPrice > displayPrice
+                  ? Math.round(((originalPrice - displayPrice) / originalPrice) * 100)
+                  : 0;
+                const isPurchased = purchasedCourseIds.includes(course.id);
+                const isDownloading = downloading === course.id;
+
+                return (
+                  <article key={course.id} className="sg-course-card">
+                    {/* Thumbnail */}
+                    <div className="sg-course-thumb">
+                      {course.imageUrl ? (
+                        <Image
+                          src={course.imageUrl}
+                          alt={course.title}
+                          fill
+                          sizes="(max-width: 767px) 100vw, 50vw"
+                          style={{ objectFit: 'cover' }}
+                          unoptimized
+                        />
+                      ) : (
+                        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6b5e88' }}>
+                          No Image Available
+                        </div>
+                      )}
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: '12px',
+                          right: '12px',
+                          background: 'linear-gradient(90deg, #a855f7, #ec4899)',
+                          color: '#fff',
+                          padding: '5px 12px',
+                          borderRadius: '9999px',
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          boxShadow: '0 4px 12px rgba(0,0,0,0.45)',
+                        }}
+                      >
+                        {t('courseBadge')}
+                      </div>
+                    </div>
+
+                    {/* Body: Title + Neat Structured Description + Pinned Price/CTA */}
+                    <div className="sg-course-body">
+                      <h3 className="sg-course-title">{course.title}</h3>
+
+                      <div className="sg-course-desc-box">
+                        {renderStructuredDescription(course.description || '')}
+                      </div>
+
+                      <div className="sg-course-footer">
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: 'clamp(1.45rem, 2.5vw, 1.8rem)', fontWeight: 900, color: '#ffffff' }}>
+                            ₹{displayPrice.toLocaleString()}
+                          </span>
+                          {originalPrice > displayPrice && (
+                            <span style={{ fontSize: '0.95rem', color: '#94a3b8', textDecoration: 'line-through' }}>
+                              ₹{originalPrice.toLocaleString()}
+                            </span>
+                          )}
+                          {discount > 0 && (
+                            <span style={{ padding: '3px 10px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 800, background: 'rgba(74, 222, 128, 0.12)', color: '#4ade80', border: '1px solid rgba(74, 222, 128, 0.25)' }}>
+                              {discount}% OFF
+                            </span>
+                          )}
+                        </div>
+
+                        {isPurchased ? (
+                          <button
+                            onClick={() => handleDownload(course.id)}
+                            disabled={isDownloading}
+                            className="btn-primary btn-glow border-0 cursor-pointer"
+                            style={{ width: '100%', padding: '0.9rem 1rem', borderRadius: '14px', whiteSpace: 'nowrap', justifyContent: 'center' }}
+                          >
+                            <span className="btn-icon">{isDownloading ? '⏳' : '📥'}</span> {isDownloading ? 'Downloading...' : 'Download Course'}
+                            <span className="btn-shine"></span>
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => handleBuyNow(course)}
+                            disabled={paymentProcessing}
+                            className="btn-primary btn-glow border-0 cursor-pointer"
+                            style={{ width: '100%', padding: '0.9rem 1rem', borderRadius: '14px', whiteSpace: 'nowrap', justifyContent: 'center' }}
+                          >
+                            <span className="btn-icon">🚀</span> {paymentProcessing ? '⏳ Processing...' : `${t('enrollNow')} — ₹${displayPrice.toLocaleString()}`}
+                            <span className="btn-shine"></span>
+                          </button>
+                        )}
+
+                        <p style={{ textAlign: 'center', fontSize: '0.74rem', color: '#94a3b8' }}>
+                          🔒 Secured by Razorpay · Lifetime Access
+                        </p>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : featuredCourse ? (
             <div className="course-conversion-layout">
               {/* Left Column — Course Details */}
               <div className="course-conversion-details">
@@ -332,68 +498,6 @@ export const Course = ({ initialCourses = [] }: CourseProps) => {
           ) : (
             <div style={{ textAlign: 'center', padding: '4rem', color: '#94a3b8', border: '1px dashed rgba(255,255,255,0.1)', borderRadius: '24px', marginTop: '2rem' }}>
               No courses available at the moment.
-            </div>
-          )}
-
-          {/* Additional courses below the featured one */}
-          {courses.length > 1 && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(280px, 100%), 1fr))', gap: '2.5rem', marginTop: '4rem' }}>
-              {courses.slice(1).map(course => {
-                const displayPrice = getDisplayPrice(course);
-                const originalPrice = getOriginalPrice(course);
-                const discount = Math.round(((originalPrice - displayPrice) / originalPrice) * 100);
-                const isPurchased = purchasedCourseIds.includes(course.id);
-                const isDownloading = downloading === course.id;
-
-                return (
-                  <div key={course.id} className="course-card reveal-scale" style={{ display: 'flex', flexDirection: 'column', height: '100%', background: 'rgba(18,10,36,0.6)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '24px', overflow: 'hidden', padding: 0 }}>
-                    
-                    {/* Thumbnail */}
-                    <div style={{ position: 'relative', height: '220px', backgroundColor: '#1e1b4b', overflow: 'hidden' }}>
-                      {course.imageUrl ? (
-                        <Image src={course.imageUrl} alt={course.title} fill sizes="(max-width: 768px) 100vw, 33vw" style={{ objectFit: 'cover' }} unoptimized />
-                      ) : (
-                        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6b5e88', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                          No Image Available
-                        </div>
-                      )}
-                      <div className="course-badge" style={{ position: 'absolute', top: '15px', right: '15px', margin: 0, boxShadow: '0 4px 12px rgba(0,0,0,0.5)', background: 'linear-gradient(90deg, #a855f7, #ec4899)', color: '#fff', padding: '4px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 600 }}>
-                        {t('courseBadge')}
-                      </div>
-                    </div>
-
-                    {/* Body */}
-                    <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', flexGrow: 1 }}>
-                      <h3 style={{ fontSize: '1.3rem', marginBottom: '0.75rem', color: '#fff', textAlign: 'left', minHeight: '3rem' }}>{course.title}</h3>
-                      <p style={{ color: '#94a3b8', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: '1.5rem', flexGrow: 1, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', textAlign: 'left' }}>
-                        {course.description || "Course details will be updated soon."}
-                      </p>
-
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: 'auto' }}>
-                        <div className="course-price" style={{ justifyContent: 'flex-start', marginBottom: 0, padding: 0, border: 'none', background: 'transparent' }}>
-                          <span className="current" style={{ fontSize: '1.5rem' }}>₹{displayPrice.toLocaleString()}</span>
-                          <span className="original" style={{ fontSize: '1rem' }}>₹{originalPrice.toLocaleString()}</span>
-                          <span style={{ padding: '2px 8px', borderRadius: '12px', fontSize: '0.7rem', fontWeight: 700, background: 'rgba(74, 222, 128, 0.1)', color: '#4ade80' }}>
-                            {discount}% OFF
-                          </span>
-                        </div>
-
-                        {isPurchased ? (
-                          <button onClick={() => handleDownload(course.id)} disabled={isDownloading} className="btn-primary btn-glow border-0 cursor-pointer" style={{ width: '100%', padding: '0.8rem', borderRadius: '12px', whiteSpace: 'nowrap' }}>
-                            <span className="btn-icon">{isDownloading ? '⏳' : '📥'}</span> {isDownloading ? 'Downloading...' : 'Download Course'}
-                            <span className="btn-shine"></span>
-                          </button>
-                        ) : (
-                          <button onClick={() => handleBuyNow(course)} disabled={paymentProcessing} className="btn-primary btn-glow border-0 cursor-pointer" style={{ width: '100%', padding: '0.8rem', borderRadius: '12px', whiteSpace: 'nowrap' }}>
-                            <span className="btn-icon">🚀</span> {paymentProcessing ? '⏳ Processing...' : t('enrollNow')}
-                            <span className="btn-shine"></span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
             </div>
           )}
         </div>

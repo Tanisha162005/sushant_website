@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/db';
 import { courses } from '@/db/schema';
-import { eq } from 'drizzle-orm';
+import { eq, asc } from 'drizzle-orm';
 import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
@@ -12,7 +12,8 @@ export async function GET() {
     const publishedDbCourses = await db
       .select()
       .from(courses)
-      .where(eq(courses.status, 'published'));
+      .where(eq(courses.status, 'published'))
+      .orderBy(asc(courses.createdAt));
 
     // Transform imageUrl from R2 object keys to proxy URLs
     const coursesWithThumbnails = publishedDbCourses.map((course) => ({

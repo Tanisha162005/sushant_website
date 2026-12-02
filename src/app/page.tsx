@@ -11,7 +11,9 @@ import { ClientSetup } from '@/components/ClientSetup';
 import { FloatingElements } from '@/components/FloatingElements';
 import { db } from '@/db';
 import { courses } from '@/db/schema';
-import { eq } from 'drizzle-orm';
+import { eq, asc } from 'drizzle-orm';
+
+export const dynamic = 'force-dynamic';
 
 /**
  * Home Page
@@ -46,7 +48,8 @@ export default async function Home() {
         downloadUrl: courses.downloadUrl,
       })
       .from(courses)
-      .where(eq(courses.status, 'published'));
+      .where(eq(courses.status, 'published'))
+      .orderBy(asc(courses.createdAt));
 
     initialCourses = publishedCourses.map(c => ({
       ...c,
