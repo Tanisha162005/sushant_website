@@ -103,15 +103,6 @@ export const HeroCourseShowcase = () => {
                 View Full Details →
               </a>
             </div>
-
-            {/* Trust line */}
-            <div className="hero-course-trust">
-              <span>🔒 Secured by Razorpay</span>
-              <span>·</span>
-              <span>📥 Instant Access</span>
-              <span>·</span>
-              <span>♾️ Lifetime Access</span>
-            </div>
           </div>
         </div>
       </div>

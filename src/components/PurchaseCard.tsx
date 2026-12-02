@@ -69,12 +69,6 @@ export const PurchaseCard = ({ course, isPurchased, isDownloading, onBuyClick, o
               {t('enrollNow')} — ₹{displayPrice.toLocaleString()}
             </button>
           )}
-
-          {/* Trust badges */}
-          <div className="purchase-card-trust" style={{ marginTop: '1.5rem' }}>
-            <span className="purchase-card-trust-icon">🔒</span>
-            <span>Secured by Razorpay · 256-bit SSL</span>
-          </div>
         </div>
       </div>
     </div>

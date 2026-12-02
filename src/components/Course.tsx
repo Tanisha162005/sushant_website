@@ -467,10 +467,6 @@ export const Course = ({ initialCourses = [] }: CourseProps) => {
                             <span className="btn-shine"></span>
                           </button>
                         )}
-
-                        <p style={{ textAlign: 'center', fontSize: '0.74rem', color: '#94a3b8' }}>
-                          🔒 Secured by Razorpay · Lifetime Access
-                        </p>
                       </div>
                     </div>
                   </article>
@@ -553,7 +549,6 @@ export const Course = ({ initialCourses = [] }: CourseProps) => {
                 Register
               </button>
             </div>
-            <p className="payment-secure-note" style={{ marginTop: '16px' }}>🔒 Secured by Razorpay | 256-bit SSL Encryption</p>
           </div>
         </div>
       )}
