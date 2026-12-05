@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
+import { QuickCheckoutModal } from './QuickCheckoutModal';
 import Image from 'next/image';
 
 export interface CourseData {
@@ -20,6 +21,7 @@ interface FloatingCourseCardProps {
 export const FloatingCourseCard = ({ initialCourse }: FloatingCourseCardProps) => {
   const [course, setCourse] = useState<CourseData | null>(initialCourse ?? null);
   const [paymentProcessing, setPaymentProcessing] = useState(false);
+  const [quickCheckoutOpen, setQuickCheckoutOpen] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const { t } = useLanguage();
   const { user, refreshUser, loading } = useAuth();
@@ -166,9 +168,9 @@ export const FloatingCourseCard = ({ initialCourse }: FloatingCourseCardProps) =
   const handleBuyNow = async () => {
     if (paymentProcessing || !course || loading) return;
 
-    // 1. Not logged in → redirect to login
+    // 1. Not logged in → open Quick Checkout popup right here (no redirect to /login)
     if (!user) {
-      router.push('/login');
+      setQuickCheckoutOpen(true);
       return;
     }
 
@@ -240,7 +242,12 @@ export const FloatingCourseCard = ({ initialCourse }: FloatingCourseCardProps) =
         </div>
       </div>
 
-
+      {quickCheckoutOpen && course && (
+        <QuickCheckoutModal
+          course={course}
+          onClose={() => setQuickCheckoutOpen(false)}
+        />
+      )}
     </>
   );
 };

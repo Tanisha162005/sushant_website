@@ -28,6 +28,7 @@ export class PaymentService {
     const course = courseRecords[0];
     
     if (!course) throw new Error('Course not found');
+    if (course.status !== 'published') throw new Error('This course is not currently available for purchase.');
     if (course.price < 100) throw new Error('Invalid course price configured.');
     if (clientAmount && course.price !== clientAmount) throw new Error('Price mismatch detected. Please refresh the page and try again.');
 
@@ -61,7 +62,20 @@ export class PaymentService {
       throw new Error('Failed to save payment record. Please try again.');
     }
 
-    return { order };
+    return { order, courseTitle: course.title, amount: course.price };
+  }
+
+  async markOrderFailed(orderId: string, userId: string) {
+    await db
+      .update(payments)
+      .set({ status: 'failed', updatedAt: new Date() })
+      .where(
+        and(
+          eq(payments.razorpayOrderId, orderId),
+          eq(payments.userId, userId),
+          eq(payments.status, 'created')
+        )
+      );
   }
 
   async verifyWebhook(body: string, signature: string, eventId?: string) {

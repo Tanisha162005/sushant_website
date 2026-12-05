@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { PurchaseCard } from './PurchaseCard';
 import { CourseDetails } from './CourseDetails';
 import { MobileStickyBuy } from './MobileStickyBuy';
+import { QuickCheckoutModal } from './QuickCheckoutModal';
 import Image from 'next/image';
 
 interface CourseData {
@@ -114,10 +115,10 @@ export const Course = ({ initialCourses = [] }: CourseProps) => {
 
   // Clear stale modal state if user successfully authenticates
   useEffect(() => {
-    if (user && modalState.type === 'auth-prompt') {
+    if (user && modalState.type === 'auth-prompt' && purchasedCourseIds.includes(modalState.course.id)) {
       setModalState({ type: 'none' });
     }
-  }, [user, modalState.type]);
+  }, [user, modalState, purchasedCourseIds]);
 
   // Handle browser back button for checkout modal
   useEffect(() => {
@@ -512,45 +513,15 @@ export const Course = ({ initialCourses = [] }: CourseProps) => {
         />
       )}
 
-      {/* ───── AUTH PROMPT MODAL (unauthenticated users) ───── */}
+      {/* ───── QUICK CHECKOUT POPUP (new / unregistered / logged-out users) ───── */}
       {modalState.type === 'auth-prompt' && (
-        <div className="payment-overlay active" style={{ display: 'flex' }} onClick={handleCloseModal}>
-          <div className="payment-modal active" onClick={(e) => e.stopPropagation()}>
-            <button className="payment-modal-close" onClick={handleCloseModal} aria-label="Close">&times;</button>
-            <div className="payment-modal-header">
-              <div className="payment-modal-icon">🔒</div>
-              <h3>{modalState.course.title}</h3>
-            </div>
-            <div style={{
-              padding: '16px 20px',
-              margin: '16px 0',
-              borderRadius: '12px',
-              background: 'rgba(251, 191, 36, 0.08)',
-              border: '1px solid rgba(251, 191, 36, 0.2)',
-              color: '#fbbf24',
-              fontSize: '0.9rem',
-              textAlign: 'center',
-              lineHeight: 1.6,
-            }}>
-              ⚠️ Please log in or register first to purchase.
-            </div>
-            <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
-              <button
-                onClick={() => router.push('/login')}
-                className="btn-primary btn-glow"
-                style={{ flex: 1, padding: '14px', borderRadius: '12px', fontSize: '0.95rem', justifyContent: 'center', border: 'none', cursor: 'pointer' }}
-              >
-                Log In
-              </button>
-              <button
-                onClick={() => router.push('/register')}
-                style={{ flex: 1, padding: '14px', borderRadius: '12px', fontSize: '0.95rem', fontWeight: 700, background: 'rgba(255,255,255,0.08)', color: '#fff', border: '1px solid rgba(255,255,255,0.15)', cursor: 'pointer', transition: 'background 0.3s' }}
-              >
-                Register
-              </button>
-            </div>
-          </div>
-        </div>
+        <QuickCheckoutModal
+          course={modalState.course}
+          onClose={handleCloseModal}
+          onSuccess={(courseId) => {
+            setPurchasedCourseIds((prev) => Array.from(new Set([...prev, courseId])));
+          }}
+        />
       )}
 
 

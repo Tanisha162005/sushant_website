@@ -1,30 +1,32 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/db';
-import { payments } from '@/db/schema';
+import { payments, courses } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import crypto from 'crypto';
 import { logger } from '@/lib/logger';
-import { jwtVerify } from 'jose';
+import { UserRepository } from '@/repositories/user.repository';
+import { sendGuestPurchaseWelcomeEmail } from '@/lib/email';
+import {
+  verifyUserSessionToken,
+  verifyCheckoutSessionToken,
+  signUserSessionToken,
+  setUserTokenCookie,
+  clearCheckoutSessionCookie,
+} from '@/lib/auth-session';
+
+const userRepo = new UserRepository();
 
 export async function POST(req: NextRequest) {
   try {
-    const token = req.cookies.get('user_token')?.value || req.cookies.get('accessToken')?.value;
-    if (!token) {
-      return NextResponse.json(
-        { success: false, message: 'Unauthorized: Authentication required for payment verification' },
-        { status: 401 }
-      );
-    }
+    const userToken = req.cookies.get('user_token')?.value || req.cookies.get('accessToken')?.value;
+    const checkoutToken = req.cookies.get('checkout_session')?.value;
 
-    const secret = new TextEncoder().encode(process.env.JWT_SECRET || 'your-secret-key');
-    let userId: string;
-    try {
-      const { payload } = await jwtVerify(token, secret);
-      userId = payload.userId as string;
-      if (!userId) throw new Error('Invalid userId in token');
-    } catch {
+    const userSession = userToken ? await verifyUserSessionToken(userToken) : null;
+    const checkoutSession = checkoutToken ? await verifyCheckoutSessionToken(checkoutToken) : null;
+
+    if (!userSession && !checkoutSession) {
       return NextResponse.json(
-        { success: false, message: 'Unauthorized: Invalid authentication session' },
+        { success: false, message: 'Unauthorized: Checkout session missing or expired' },
         { status: 401 }
       );
     }
@@ -62,7 +64,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Verify order ownership before updating and disclosing payment information
     const existingPayment = await db
       .select()
       .from(payments)
@@ -77,42 +78,91 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (existingPayment[0].userId !== userId) {
-      logger.warn('[PaymentVerify] Ownership mismatch during verification', { razorpay_order_id, userId });
+    const paymentRow = existingPayment[0];
+    const matchesUser = userSession?.userId === paymentRow.userId;
+    const matchesCheckout =
+      checkoutSession?.orderId === razorpay_order_id &&
+      checkoutSession?.userId === paymentRow.userId;
+
+    if (!matchesUser && !matchesCheckout) {
+      logger.warn('[PaymentVerify] Ownership mismatch during verification', { razorpay_order_id });
       return NextResponse.json(
-        { success: false, message: 'Forbidden: You are not authorized to verify or access this payment' },
+        { success: false, message: 'Forbidden: You are not authorized to verify this payment' },
         { status: 403 }
       );
     }
 
-    // Update the payment record in the database
-    const result = await db
-      .update(payments)
-      .set({
-        status: 'successful',
-        razorpayPaymentId: razorpay_payment_id,
-        razorpaySignature: razorpay_signature,
-      })
-      .where(eq(payments.razorpayOrderId, razorpay_order_id))
-      .returning();
+    let updatedPayment = paymentRow;
+    if (paymentRow.status !== 'successful') {
+      const result = await db
+        .update(payments)
+        .set({
+          status: 'successful',
+          razorpayPaymentId: razorpay_payment_id,
+          razorpaySignature: razorpay_signature,
+          updatedAt: new Date(),
+        })
+        .where(eq(payments.razorpayOrderId, razorpay_order_id))
+        .returning();
 
-    if (result.length === 0) {
-      return NextResponse.json(
-        { success: false, message: 'Payment record update failed' },
-        { status: 500 }
-      );
+      if (result.length === 0) {
+        return NextResponse.json(
+          { success: false, message: 'Payment record update failed' },
+          { status: 500 }
+        );
+      }
+      updatedPayment = result[0];
     }
+
+    // Load buyer & auto-login via user_token cookie
+    const buyer = await userRepo.findById(paymentRow.userId);
+    const response = NextResponse.json({
+      success: true,
+      message: 'Payment verified successfully',
+      payment: updatedPayment,
+      user: buyer
+        ? {
+            id: buyer.id,
+            name: buyer.name,
+            email: buyer.email,
+            phone: buyer.phone,
+            role: buyer.role,
+            avatarUrl: buyer.avatarUrl,
+          }
+        : null,
+    });
+
+    if (buyer) {
+      const newJwt = await signUserSessionToken({
+        userId: buyer.id,
+        email: buyer.email,
+        role: buyer.role,
+      });
+      setUserTokenCookie(response, newJwt);
+
+      if (checkoutSession?.isGuestCheckout && paymentRow.courseId) {
+        const courseRows = await db
+          .select({ title: courses.title })
+          .from(courses)
+          .where(eq(courses.id, paymentRow.courseId))
+          .limit(1);
+        const courseTitle = courseRows[0]?.title || 'Your Course';
+        void sendGuestPurchaseWelcomeEmail({
+          to: buyer.email,
+          name: buyer.name,
+          courseTitle,
+        });
+      }
+    }
+
+    clearCheckoutSessionCookie(response);
 
     logger.info('[PaymentVerify] Payment verified successfully', {
       orderId: razorpay_order_id,
       paymentId: razorpay_payment_id,
     });
 
-    return NextResponse.json({
-      success: true,
-      message: 'Payment verified successfully',
-      payment: result[0],
-    });
+    return response;
   } catch (error) {
     logger.error('[PaymentVerify] Error:', error);
     return NextResponse.json(
