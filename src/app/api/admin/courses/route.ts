@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { db } from '@/db';
 import { courses } from '@/db/schema';
 import { uploadFile } from '@/lib/r2-upload';
@@ -151,6 +152,8 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    revalidatePath('/');
+    revalidatePath('/api/courses');
     return NextResponse.json({ success: true, data: newCourse }, { status: 201 });
   } catch (error) {
     if (error instanceof Error && (error.message === 'Unauthorized' || error.message === 'Forbidden')) {

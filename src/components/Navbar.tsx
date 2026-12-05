@@ -103,7 +103,7 @@ export const Navbar = () => {
             <span className="sg-brand-avatar">
               <picture style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '80%', height: '80%' }}>
                 <source media="(max-width: 768px)" srcSet="/logo-mobile.webp" />
-                <img src="/logo.png" alt="Sushant Ghadge Logo" width={32} height={32} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                <img src="/logo.webp" alt="Sushant Ghadge Logo" width={32} height={32} decoding="async" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
               </picture>
             </span>
             <span className="sg-brand-name">Sushant Ghadge</span>

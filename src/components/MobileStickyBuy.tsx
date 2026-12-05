@@ -47,37 +47,35 @@ export const MobileStickyBuy = ({
     return () => observer.disconnect();
   }, [purchaseCardRef]);
 
-  // Hide when payment modal is open or when no course data
+  // Hide when payment modal is open
   const shouldShow = visible && !isBuying;
 
-  const displayPrice = course.price / 100;
-  const originalPrice = course.originalPrice ? (course.originalPrice / 100) : null;
+  const handleGoToCourse = () => {
+    const courseEl = document.getElementById('course');
+    if (courseEl) {
+      courseEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      window.location.hash = '#course';
+    }
+  };
+
+  // Keep unused props typed cleanly without changing parent call site
+  void course;
+  void isPurchased;
+  void isDownloading;
+  void onBuyClick;
+  void onDownloadClick;
 
   return (
     <div className={`mobile-sticky-buy ${shouldShow ? 'mobile-sticky-buy-visible' : ''}`}>
       <div className="mobile-sticky-buy-inner">
-        <div className="mobile-sticky-buy-price">
-          <span className="mobile-sticky-buy-current">₹{displayPrice.toLocaleString()}</span>
-          {originalPrice && (
-            <span className="mobile-sticky-buy-original">₹{originalPrice.toLocaleString()}</span>
-          )}
-        </div>
-        {isPurchased ? (
-          <button
-            onClick={onDownloadClick}
-            disabled={isDownloading}
-            className="mobile-sticky-buy-btn mobile-sticky-buy-btn-download"
-          >
-            {isDownloading ? '⏳ Downloading...' : '📥 Download'}
-          </button>
-        ) : (
-          <button
-            onClick={onBuyClick}
-            className="mobile-sticky-buy-btn"
-          >
-            🚀 Buy Now
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={handleGoToCourse}
+          className="mobile-sticky-buy-btn"
+        >
+          🚀 Buy Now
+        </button>
       </div>
     </div>
   );

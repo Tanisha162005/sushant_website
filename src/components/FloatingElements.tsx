@@ -5,24 +5,34 @@ export const FloatingElements = () => {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isSmallOrTouch = window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches;
+    if (prefersReducedMotion || isSmallOrTouch) return;
+
+    const items = Array.from(container.querySelectorAll<HTMLElement>('[data-speed]')).map((el) => ({
+      el,
+      speed: parseFloat(el.getAttribute('data-speed') || '0'),
+      rotSpeed: parseFloat(el.getAttribute('data-rotate') || '0'),
+    }));
+    if (items.length === 0) return;
+
     let ticking = false;
     const handleScroll = () => {
-      if (containerRef.current) {
-        const scrollY = window.scrollY;
-        const elements = containerRef.current.querySelectorAll('[data-speed]');
-        elements.forEach((el) => {
-          const speed = parseFloat(el.getAttribute('data-speed') || '0');
-          const rotSpeed = parseFloat(el.getAttribute('data-rotate') || '0');
-          let transform = `translate3d(0, ${scrollY * speed}px, 0)`;
-          if (rotSpeed !== 0) {
-            transform += ` rotate(${scrollY * rotSpeed}deg)`;
-          }
-          (el as HTMLElement).style.transform = transform;
-        });
+      const scrollY = window.scrollY;
+      for (let i = 0; i < items.length; i++) {
+        const { el, speed, rotSpeed } = items[i];
+        let transform = `translate3d(0, ${scrollY * speed}px, 0)`;
+        if (rotSpeed !== 0) {
+          transform += ` rotate(${scrollY * rotSpeed}deg)`;
+        }
+        el.style.transform = transform;
       }
       ticking = false;
     };
-    
+
     const onScroll = () => {
       if (!ticking) {
         window.requestAnimationFrame(handleScroll);
@@ -37,24 +47,24 @@ export const FloatingElements = () => {
 
   return (
     <div ref={containerRef} className="fixed inset-0 pointer-events-none overflow-hidden" style={{ zIndex: 0 }}>
-      {/* Glow Orb 1 - Top Left */}
-      <div 
-        className="glow-orb absolute rounded-full opacity-10 blur-[80px]"
+      {/* Glow Orb 1 - Top Left (radial-gradient avoids expensive CSS blur filter on fixed layer) */}
+      <div
+        className="glow-orb absolute rounded-full opacity-10"
         data-speed="0.15"
         style={{
           width: '400px', height: '400px',
-          background: 'radial-gradient(circle, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 70%)',
+          background: 'radial-gradient(circle, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0.22) 35%, rgba(255,255,255,0) 70%)',
           top: '-10%', left: '-5%'
         }}
       />
-      
+
       {/* Glow Orb 2 - Middle Right */}
-      <div 
-        className="glow-orb absolute rounded-full opacity-5 blur-[100px]"
+      <div
+        className="glow-orb absolute rounded-full opacity-5"
         data-speed="-0.2"
         style={{
           width: '500px', height: '500px',
-          background: 'radial-gradient(circle, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 70%)',
+          background: 'radial-gradient(circle, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0.22) 35%, rgba(255,255,255,0) 70%)',
           top: '30%', right: '-10%'
         }}
       />

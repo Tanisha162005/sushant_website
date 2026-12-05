@@ -57,7 +57,7 @@ export const Footer = () => {
           <div className="footer-content">
             <div className="footer-brand">
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem', position: 'relative', height: '40px', width: '150px' }}>
-                <Image src="/logo.png" alt="Sushant Ghadge Logo" fill sizes="150px" style={{ objectFit: 'contain' }} />
+                <Image src="/logo.webp" alt="Sushant Ghadge Logo" fill sizes="150px" loading="lazy" style={{ objectFit: 'contain' }} />
               </div>
               <a href="mailto:sushanthelpcreators@gmail.com" style={{ color: '#c084fc', textDecoration: 'none', fontSize: '0.95rem', fontWeight: 500 }}>
                 sushanthelpcreators@gmail.com

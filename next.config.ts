@@ -1,14 +1,18 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  compress: true,
   // Allow large file uploads (up to 500MB for course ZIPs)
   serverExternalPackages: [],
   experimental: {
+    optimizePackageImports: ['lucide-react', '@supabase/supabase-js'],
     serverActions: {
       bodySizeLimit: '500mb',
     },
   },
   images: {
+    formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 3600,
     remotePatterns: [
       {
         protocol: 'https',
@@ -37,6 +41,18 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      {
+        source: "/brands/(.*)",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+        ],
+      },
+      {
+        source: "/(.*)\\.(webp|png|jpg|jpeg|svg|ico)",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+        ],
+      },
       {
         source: "/(.*)",
         headers: [

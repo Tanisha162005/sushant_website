@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { db } from '@/db';
 import { courses } from '@/db/schema';
 import { eq } from 'drizzle-orm';
@@ -75,6 +76,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
       return NextResponse.json({ success: false, message: 'Course not found in database' }, { status: 404 });
     }
     
+    revalidatePath('/');
+    revalidatePath('/api/courses');
     return NextResponse.json({ success: true });
   } catch (error) {
     logger.error('Error deleting course:', error);
@@ -113,6 +116,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       return NextResponse.json({ success: false, message: 'Course not found' }, { status: 404 });
     }
 
+    revalidatePath('/');
+    revalidatePath('/api/courses');
     return NextResponse.json({ success: true, data: result[0] });
   } catch (error) {
     logger.error('Error updating course:', error);

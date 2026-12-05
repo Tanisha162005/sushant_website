@@ -9,11 +9,15 @@ import { FAQ } from '@/components/FAQ';
 import { Footer } from '@/components/Footer';
 import { ClientSetup } from '@/components/ClientSetup';
 import { FloatingElements } from '@/components/FloatingElements';
+import { NewLaunchSection } from '@/components/NewLaunchSection';
+import { NewLaunchModal } from '@/components/NewLaunchModal';
+import { unstable_cache } from 'next/cache';
+import { NEW_LAUNCH_CONFIG, isNewLaunchActive } from '@/config/newLaunch';
 import { db } from '@/db';
 import { courses } from '@/db/schema';
 import { eq, asc } from 'drizzle-orm';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 /**
  * Home Page
@@ -34,10 +38,9 @@ interface CourseData {
   downloadUrl: string | null;
 }
 
-export default async function Home() {
-  let initialCourses: CourseData[] = [];
-  try {
-    const publishedCourses = await db
+const getCachedPublishedCourses = unstable_cache(
+  async () => {
+    return db
       .select({
         id: courses.id,
         title: courses.title,
@@ -50,6 +53,15 @@ export default async function Home() {
       .from(courses)
       .where(eq(courses.status, 'published'))
       .orderBy(asc(courses.createdAt));
+  },
+  ['published-courses-home'],
+  { revalidate: 60, tags: ['courses'] }
+);
+
+export default async function Home() {
+  let initialCourses: CourseData[] = [];
+  try {
+    const publishedCourses = await getCachedPublishedCourses();
 
     initialCourses = publishedCourses.map(c => ({
       ...c,
@@ -61,7 +73,10 @@ export default async function Home() {
     // Silently fail — Course component will fallback to client fetch or empty state if needed
   }
 
-  const featuredCourse = initialCourses.length > 0 ? initialCourses[0] : null;
+  const newLaunchCourse = isNewLaunchActive(NEW_LAUNCH_CONFIG)
+    ? initialCourses.find((c) => c.id === NEW_LAUNCH_CONFIG.courseId) || null
+    : null;
+  const featuredCourse = newLaunchCourse || (initialCourses.length > 0 ? initialCourses[0] : null);
 
   return (
     <div className="flex flex-col min-h-screen relative">
@@ -69,6 +84,8 @@ export default async function Home() {
       <ClientSetup />
       <Navbar />
       <Hero initialCourse={featuredCourse} />
+      <NewLaunchSection course={newLaunchCourse} />
+      <NewLaunchModal course={newLaunchCourse} />
       <div className="bg-glow bg-glow-1"></div>
       <div className="bg-glow bg-glow-2"></div>
       <div className="bg-glow bg-glow-3"></div>

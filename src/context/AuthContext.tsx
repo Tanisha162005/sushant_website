@@ -1,5 +1,5 @@
 'use client';
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 
 export interface User {
   id: string;
@@ -32,8 +32,10 @@ const AuthContext = createContext<AuthContextType>({
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const lastFetchedRef = useRef<number>(0);
 
   const fetchUser = async () => {
+    lastFetchedRef.current = Date.now();
     try {
       // Use cache-busting timestamp to prevent aggressive mobile browser disk caching
       const res = await fetch(`/api/auth/me?t=${Date.now()}`);
@@ -54,7 +56,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     fetchUser();
     
     const handleFocus = () => {
-      fetchUser();
+      if (Date.now() - lastFetchedRef.current > 30000) {
+        fetchUser();
+      }
     };
     
     window.addEventListener('focus', handleFocus);

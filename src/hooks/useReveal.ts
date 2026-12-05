@@ -31,8 +31,14 @@ export const useReveal = () => {
 
     observeElements();
 
-    const mutationObserver = new MutationObserver(() => {
-      observeElements();
+    let rafId = 0;
+    const mutationObserver = new MutationObserver((mutations) => {
+      const hasAddedNodes = mutations.some((m) => m.addedNodes.length > 0);
+      if (!hasAddedNodes || rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        observeElements();
+      });
     });
 
     mutationObserver.observe(document.body, {
@@ -41,6 +47,7 @@ export const useReveal = () => {
     });
 
     return () => {
+      if (rafId) cancelAnimationFrame(rafId);
       revealObserver.disconnect();
       mutationObserver.disconnect();
     };

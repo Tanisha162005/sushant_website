@@ -1,10 +1,13 @@
 'use client';
-import { Background3D } from './Background3D';
+import dynamic from 'next/dynamic';
 import { FloatingCourseCard } from './FloatingCourseCard';
 import type { CourseData } from './FloatingCourseCard';
 import { useLanguage } from '@/context/LanguageContext';
 
-import Spline from '@splinetool/react-spline';
+const Background3D = dynamic(
+  () => import('./Background3D').then((mod) => mod.Background3D),
+  { ssr: false }
+);
 
 interface HeroProps {
   initialCourse?: CourseData | null;

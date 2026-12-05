@@ -5,9 +5,15 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
 import { PurchaseCard } from './PurchaseCard';
 import { CourseDetails } from './CourseDetails';
+import dynamic from 'next/dynamic';
 import { MobileStickyBuy } from './MobileStickyBuy';
-import { QuickCheckoutModal } from './QuickCheckoutModal';
+import { NEW_LAUNCH_CONFIG, isNewLaunchActive } from '@/config/newLaunch';
 import Image from 'next/image';
+
+const QuickCheckoutModal = dynamic(
+  () => import('./QuickCheckoutModal').then((mod) => mod.QuickCheckoutModal),
+  { ssr: false }
+);
 
 interface CourseData {
   id: string;
@@ -284,6 +290,26 @@ export const Course = ({ initialCourses = [] }: CourseProps) => {
   const isFeaturedPurchased = featuredCourse ? purchasedCourseIds.includes(featuredCourse.id) : false;
   const isFeaturedDownloading = featuredCourse ? downloading === featuredCourse.id : false;
 
+  const renderCourseTitle = (rawTitle: string) => {
+    const cleaned = rawTitle.replace(/\s+/g, ' ').trim();
+    const dashSplit = cleaned.split(/\s*[–—-]\s*/);
+    if (dashSplit.length >= 2) {
+      const mainTitle = dashSplit[0].trim();
+      const subTitle = dashSplit.slice(1).join(' – ').trim();
+      return (
+        <div className="sg-course-header">
+          <h3 className="sg-course-title">{mainTitle}</h3>
+          <p className="sg-course-subtitle">{subTitle}</p>
+        </div>
+      );
+    }
+    return (
+      <div className="sg-course-header">
+        <h3 className="sg-course-title">{cleaned}</h3>
+      </div>
+    );
+  };
+
   const renderStructuredDescription = (rawDesc: string) => {
     const lines = rawDesc
       .split('\n')
@@ -385,6 +411,8 @@ export const Course = ({ initialCourses = [] }: CourseProps) => {
                   : 0;
                 const isPurchased = purchasedCourseIds.includes(course.id);
                 const isDownloading = downloading === course.id;
+                const isNewLaunchCourse =
+                  isNewLaunchActive(NEW_LAUNCH_CONFIG) && course.id === NEW_LAUNCH_CONFIG.courseId;
 
                 return (
                   <article key={course.id} className="sg-course-card">
@@ -402,6 +430,25 @@ export const Course = ({ initialCourses = [] }: CourseProps) => {
                       ) : (
                         <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6b5e88' }}>
                           No Image Available
+                        </div>
+                      )}
+                      {isNewLaunchCourse && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            top: '12px',
+                            left: '12px',
+                            background: 'linear-gradient(135deg, #10b981, #059669)',
+                            color: '#fff',
+                            padding: '5px 12px',
+                            borderRadius: '9999px',
+                            fontSize: '0.72rem',
+                            fontWeight: 800,
+                            letterSpacing: '0.06em',
+                            boxShadow: '0 4px 12px rgba(16, 185, 129, 0.45)',
+                          }}
+                        >
+                          ✨ {NEW_LAUNCH_CONFIG.badgeText}
                         </div>
                       )}
                       <div
@@ -424,7 +471,7 @@ export const Course = ({ initialCourses = [] }: CourseProps) => {
 
                     {/* Body: Title + Neat Structured Description + Pinned Price/CTA */}
                     <div className="sg-course-body">
-                      <h3 className="sg-course-title">{course.title}</h3>
+                      {renderCourseTitle(course.title)}
 
                       <div className="sg-course-desc-box">
                         {renderStructuredDescription(course.description || '')}

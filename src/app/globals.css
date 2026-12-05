@@ -125,6 +125,7 @@ section {
   position: relative;
   contain: layout style;
   content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
 }
 
 @media (max-width: 768px) {
@@ -177,42 +178,38 @@ section {
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 20px var(--glow-orange);
 }
 
-/* ===== ANIMATED BACKGROUND SHAPES ===== */
+/* ===== AMBIENT BACKGROUND SHAPES (Zero-blur radial gradients for smooth GPU performance) ===== */
 .bg-glow {
   position: fixed;
-  width: 700px;
-  height: 700px;
+  width: 680px;
+  height: 680px;
   border-radius: 50%;
-  filter: blur(120px);
-  opacity: 0.10;
+  opacity: 0.14;
   pointer-events: none;
   z-index: 0;
-  will-change: transform;
   contain: strict;
 }
 
 .bg-glow-1 {
-  top: -200px;
-  left: -200px;
-  background: var(--accent-orange);
-  animation: floatGlow 8s ease-in-out infinite;
+  top: -220px;
+  left: -220px;
+  background: radial-gradient(circle, var(--accent-orange) 0%, rgba(168, 85, 247, 0.25) 35%, transparent 70%);
 }
 
 .bg-glow-2 {
-  bottom: -200px;
-  right: -200px;
-  background: var(--accent-gold);
-  animation: floatGlow 10s ease-in-out infinite reverse;
+  bottom: -220px;
+  right: -220px;
+  background: radial-gradient(circle, var(--accent-gold) 0%, rgba(216, 180, 254, 0.2) 35%, transparent 70%);
 }
 
 .bg-glow-3 {
   top: 40%;
   left: 50%;
-  width: 500px;
-  height: 500px;
-  background: var(--accent-purple);
-  animation: floatGlow 12s ease-in-out infinite 2s;
-  opacity: 0.06;
+  width: 520px;
+  height: 520px;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, var(--accent-purple) 0%, rgba(124, 58, 237, 0.2) 35%, transparent 70%);
+  opacity: 0.1;
 }
 
 @keyframes floatGlow {
@@ -935,25 +932,24 @@ section {
 /* ===== SECTION GLOW ACCENTS ===== */
 .section-glow {
   position: absolute;
-  width: 400px;
-  height: 400px;
+  width: 480px;
+  height: 480px;
   border-radius: 50%;
-  filter: blur(120px);
   pointer-events: none;
   z-index: 0;
-  opacity: 0.07;
+  opacity: 0.12;
 }
 
 .section-glow-left {
   left: -200px;
   top: 20%;
-  background: var(--accent-orange);
+  background: radial-gradient(circle, var(--accent-orange) 0%, transparent 70%);
 }
 
 .section-glow-right {
   right: -200px;
   bottom: 20%;
-  background: var(--accent-purple);
+  background: radial-gradient(circle, var(--accent-purple) 0%, transparent 70%);
 }
 
 /* ===== ABOUT SECTION ===== */
@@ -992,10 +988,9 @@ section {
   position: absolute;
   inset: -2px;
   border-radius: 26px;
-  background: conic-gradient(from 0deg, #A855F7, #7C3AED, #D8B4FE, #A855F7);
+  background: linear-gradient(135deg, #A855F7, #7C3AED, #D8B4FE, #A855F7);
   z-index: -1;
   opacity: 0.3;
-  animation: borderGlowSpin 6s linear infinite;
 }
 
 @keyframes borderGlowSpin {
@@ -1013,14 +1008,13 @@ section {
 
 .about-image-glow {
   position: absolute;
-  width: 80%;
-  height: 80%;
-  top: 10%;
-  left: 10%;
-  background: var(--accent-gradient);
+  width: 90%;
+  height: 90%;
+  top: 5%;
+  left: 5%;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.25) 0%, transparent 70%);
   border-radius: 24px;
-  filter: blur(80px);
-  opacity: 0.1;
+  opacity: 0.4;
   z-index: -1;
 }
 
@@ -1331,7 +1325,6 @@ section {
   background: radial-gradient(ellipse, rgba(168, 85, 247, 0.08) 0%, rgba(124, 58, 237, 0.04) 40%, transparent 70%);
   pointer-events: none;
   z-index: 0;
-  animation: videoBgPulse 6s ease-in-out infinite;
 }
 
 @keyframes videoBgPulse {
@@ -1357,7 +1350,6 @@ section {
   background: linear-gradient(135deg, rgba(168, 85, 247, 0.35) 0%, rgba(124, 58, 237, 0.25) 50%, rgba(216, 180, 254, 0.3) 100%);
   position: relative;
   z-index: 1;
-  animation: videoFrameGlow 4s ease-in-out infinite;
   box-shadow:
     0 0 40px rgba(168, 85, 247, 0.15),
     0 0 80px rgba(168, 85, 247, 0.05),
@@ -1707,7 +1699,6 @@ section {
 .brands-bg-glow {
   position: absolute;
   border-radius: 50%;
-  filter: blur(120px);
   pointer-events: none;
   z-index: 0;
 }
@@ -1715,19 +1706,17 @@ section {
 .brands-glow-1 {
   top: -80px;
   left: -100px;
-  width: 400px;
-  height: 400px;
-  background: rgba(168, 85, 247, 0.07);
-  animation: brandsGlow 8s ease-in-out infinite;
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.1) 0%, transparent 70%);
 }
 
 .brands-glow-2 {
   bottom: -60px;
   right: -80px;
-  width: 350px;
-  height: 350px;
-  background: rgba(216, 180, 254, 0.06);
-  animation: brandsGlow 10s ease-in-out infinite reverse;
+  width: 450px;
+  height: 450px;
+  background: radial-gradient(circle, rgba(216, 180, 254, 0.08) 0%, transparent 70%);
 }
 
 @keyframes brandsGlow {
@@ -1895,8 +1884,6 @@ section {
   position: relative;
   overflow: hidden;
   cursor: default;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
 }
 
 /* Shimmer sweep on cards */
@@ -1989,7 +1976,6 @@ section {
   height: 500px;
   background: radial-gradient(circle, rgba(216, 180, 254, 0.07) 0%, transparent 70%);
   pointer-events: none;
-  animation: testimGlow 8s ease-in-out infinite;
 }
 
 .testimonials-section::after {
@@ -2028,13 +2014,11 @@ section {
 
 .testimonial-card {
   padding: 36px 28px;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
+  background: linear-gradient(145deg, rgba(24, 15, 42, 0.9) 0%, rgba(15, 9, 28, 0.92) 100%);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--radius-lg);
-  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  transition: transform 0.3s ease, border-color 0.3s ease;
   position: relative;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   overflow: hidden;
   height: 100%;
   display: flex;
@@ -3050,11 +3034,10 @@ section {
 
 .webinar-glow {
   position: absolute;
-  width: 500px;
-  height: 500px;
+  width: 560px;
+  height: 560px;
   border-radius: 50%;
-  filter: blur(140px);
-  opacity: 0.12;
+  opacity: 0.16;
   pointer-events: none;
   z-index: 0;
 }
@@ -3062,15 +3045,13 @@ section {
 .webinar-glow-1 {
   top: -100px;
   right: -100px;
-  background: var(--accent-orange);
-  animation: floatGlow 10s ease-in-out infinite;
+  background: radial-gradient(circle, var(--accent-orange) 0%, transparent 70%);
 }
 
 .webinar-glow-2 {
   bottom: -100px;
   left: -100px;
-  background: var(--accent-purple);
-  animation: floatGlow 12s ease-in-out infinite reverse;
+  background: radial-gradient(circle, var(--accent-purple) 0%, transparent 70%);
 }
 
 .webinar-card-wrapper {
@@ -3750,7 +3731,7 @@ section {
 .floating-course-card {
   width: 380px;
   max-width: 90vw;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(16, 10, 30, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 24px;
   overflow: hidden;
@@ -3758,8 +3739,6 @@ section {
     0 25px 60px rgba(0, 0, 0, 0.6),
     0 0 80px rgba(168, 85, 247, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
   transition: transform 0.15s ease-out, box-shadow 0.3s ease;
   position: relative;
   cursor: pointer;
@@ -5367,7 +5346,7 @@ section {
 .mobile-sticky-buy-inner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 1rem;
   max-width: 600px;
   margin: 0 auto;
@@ -5394,12 +5373,13 @@ section {
 }
 
 .mobile-sticky-buy-btn {
-  padding: 0.75rem 1.75rem;
+  width: 100%;
+  padding: 0.85rem 1.75rem;
   border: none;
   border-radius: 12px;
   background: linear-gradient(135deg, #A855F7 0%, #7C3AED 100%);
   color: #fff;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
@@ -6323,13 +6303,35 @@ section {
   gap: 16px;
 }
 
+.sg-course-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
 .sg-course-title {
-  font-size: clamp(1.15rem, 1.8vw, 1.48rem);
+  font-size: clamp(1.2rem, 1.9vw, 1.5rem);
   font-weight: 800;
   color: #ffffff;
-  line-height: 1.3;
+  line-height: 1.25;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
+}
+
+.sg-course-subtitle {
+  font-size: clamp(0.88rem, 1.25vw, 1.02rem);
+  font-weight: 700;
+  color: #d8b4fe;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+  .sg-course-header {
+    min-height: 74px;
+    justify-content: flex-start;
+  }
 }
 
 .sg-course-desc-box {
@@ -6434,5 +6436,378 @@ section {
   .sg-course-desc-item {
     padding: 8px 10px;
     font-size: 0.84rem;
+  }
+}
+
+/* ==========================================================================
+   CHANGE 3: NEW LAUNCH MODAL (POPUP) & HOMEPAGE FEATURE SECTION
+   ========================================================================== */
+@keyframes sgLaunchPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(168, 85, 247, 0);
+  }
+}
+
+.sg-nl-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  z-index: 1900;
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  opacity: 0;
+  transition: opacity 250ms ease;
+}
+
+.sg-nl-overlay.is-open {
+  opacity: 1;
+}
+
+.sg-nl-modal {
+  width: 100%;
+  max-width: 720px;
+  max-height: 90dvh;
+  border-radius: 20px;
+  background: linear-gradient(155deg, #191130 0%, #0d0919 100%);
+  border: 1px solid rgba(192, 132, 252, 0.28);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72), 0 0 50px rgba(168, 85, 247, 0.18);
+  color: #f8fafc;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  position: relative;
+  transform: translateY(14px) scale(0.97);
+  opacity: 0;
+  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1), opacity 250ms ease;
+}
+
+.sg-nl-overlay.is-open .sg-nl-modal {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+.sg-nl-media {
+  position: relative;
+  background: #120c24;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.sg-nl-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #1e1638;
+}
+
+.sg-nl-content {
+  padding: 24px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  min-width: 0;
+}
+
+.sg-nl-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: linear-gradient(135deg, #a855f7, #ec4899);
+  animation: sgLaunchPulse 2.2s infinite;
+  align-self: flex-start;
+}
+
+.sg-nl-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 10;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(11, 8, 22, 0.8);
+  color: #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.sg-nl-close:hover {
+  background: rgba(168, 85, 247, 0.3);
+  color: #ffffff;
+}
+
+.sg-nl-cta-btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(135deg, #a855f7 0%, #6366f1 100%);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 8px 24px rgba(168, 85, 247, 0.42);
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.sg-nl-cta-btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.sg-nl-later-btn {
+  width: 100%;
+  min-height: 44px;
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.sg-nl-later-btn:hover {
+  color: #e2e8f0;
+}
+
+@media (max-width: 767px) {
+  .sg-nl-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .sg-nl-modal {
+    max-width: 100%;
+    max-height: 90dvh;
+    border-radius: 24px 24px 0 0;
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+    transform: translateY(100%);
+  }
+  .sg-nl-overlay.is-open .sg-nl-modal {
+    transform: translateY(0);
+  }
+  .sg-nl-media {
+    padding: 16px 16px 0;
+    background: transparent;
+  }
+  .sg-nl-content {
+    padding: 16px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+    overflow-y: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-nl-overlay,
+  .sg-nl-modal,
+  .sg-nl-badge,
+  .sg-nl-cta-btn {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Homepage "New Launch" Featured Section */
+.sg-nl-section {
+  padding: 56px 0 24px;
+  position: relative;
+  z-index: 2;
+}
+
+.sg-nl-section-card {
+  display: grid;
+  grid-template-columns: 1.05fr 1.15fr;
+  gap: 28px;
+  align-items: center;
+  padding: clamp(18px, 3vw, 32px);
+  border-radius: 26px;
+  background: linear-gradient(145deg, rgba(168, 85, 247, 0.14) 0%, rgba(20, 14, 42, 0.92) 48%, rgba(99, 102, 241, 0.12) 100%);
+  border: 1px solid rgba(192, 132, 252, 0.3);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 50px rgba(168, 85, 247, 0.12);
+}
+
+.sg-nl-countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sg-nl-cd-box {
+  min-width: 48px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  text-align: center;
+}
+
+.sg-nl-section-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+@media (max-width: 899px) {
+  .sg-nl-section-card {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+}
+
+@media (max-width: 600px) {
+  .sg-nl-section {
+    padding: 36px 0 12px;
+  }
+  .sg-nl-section-actions {
+    flex-direction: column;
+  }
+  .sg-nl-section-actions > * {
+    width: 100%;
+  }
+}
+
+/* ==========================================================================
+   BRANDS & TESTIMONIALS MOBILE COMPACT POLISH (Desktop unchanged)
+   ========================================================================== */
+.sg-brand-logo-card {
+  background: #ffffff !important;
+  padding: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 220px;
+  min-width: 220px;
+  height: 110px;
+  border-radius: 16px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sg-marquee-row-gap {
+  margin-bottom: 2rem;
+}
+
+@media (max-width: 768px) {
+  .brands-section {
+    padding-bottom: 48px;
+  }
+  .brands-section .section-header,
+  .testimonials-section .section-header {
+    margin-bottom: 28px;
+  }
+  .brands-section .section-title,
+  .testimonials-section .section-title {
+    font-size: clamp(1.45rem, 6vw, 1.85rem);
+    margin-bottom: 8px;
+  }
+  .brands-section .section-subtitle,
+  .testimonials-section .section-subtitle {
+    font-size: 0.88rem;
+  }
+  .brands-section .marquee-container {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 6%, black 94%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, black 6%, black 94%, transparent 100%);
+    margin-bottom: 12px;
+  }
+  .sg-marquee-row-gap {
+    margin-bottom: 12px;
+  }
+  .brands-section .marquee-track {
+    gap: 12px;
+  }
+  .sg-brand-logo-card {
+    width: 136px;
+    min-width: 136px;
+    height: 70px;
+    padding: 0.7rem 0.9rem;
+    border-radius: 12px;
+  }
+
+  .testimonial-marquee-container {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 5%, black 95%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, black 5%, black 95%, transparent 100%);
+  }
+  .testimonial-marquee-track {
+    gap: 14px;
+  }
+  .testimonial-marquee-card {
+    width: min(76vw, 276px);
+    padding: 18px 16px;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+  }
+  .testimonial-marquee-card::before {
+    font-size: 2.4rem;
+    top: 4px;
+    right: 12px;
+  }
+  .tmc-stars {
+    font-size: 0.78rem;
+    margin-bottom: 8px;
+  }
+  .tmc-text {
+    font-size: 0.83rem;
+    line-height: 1.55;
+    margin-bottom: 14px;
+    min-height: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .tmc-avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 0.82rem;
+  }
+  .tmc-name {
+    font-size: 0.84rem;
+  }
+  .tmc-role {
+    font-size: 0.7rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .sg-brand-logo-card {
+    width: 116px;
+    min-width: 116px;
+    height: 60px;
+    padding: 0.55rem 0.75rem;
+    border-radius: 10px;
   }
 }

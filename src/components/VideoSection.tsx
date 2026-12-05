@@ -9,15 +9,11 @@ export const VideoSection = () => {
   useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
-          videoRef.current?.play().catch((err) => {
-            console.log('Autoplay prevented by browser:', err);
-          });
-        } else {
+        if (!entry.isIntersecting) {
           videoRef.current?.pause();
         }
       },
-      { threshold: 0.5 }
+      { threshold: 0.25 }
     );
 
     if (videoRef.current) {
@@ -44,7 +40,7 @@ export const VideoSection = () => {
               style={{ aspectRatio: '16/9', border: 'none', borderRadius: 'inherit', objectFit: 'cover' }}
               controls
               playsInline
-              preload="none"
+              preload="metadata"
             />
           </div>
         </div>

@@ -1,10 +1,15 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
-import { QuickCheckoutModal } from './QuickCheckoutModal';
 import Image from 'next/image';
+
+const QuickCheckoutModal = dynamic(
+  () => import('./QuickCheckoutModal').then((mod) => mod.QuickCheckoutModal),
+  { ssr: false }
+);
 
 export interface CourseData {
   id: string;

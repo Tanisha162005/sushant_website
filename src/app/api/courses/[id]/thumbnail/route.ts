@@ -7,11 +7,15 @@ import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
 
+// Cache signed R2 redirects in memory for 25 minutes to eliminate redundant DB + R2 calls
+const thumbnailCache = new Map<string, { url: string; expiresAt: number }>();
+const CACHE_TTL_MS = 25 * 60 * 1000;
+
 /**
  * GET /api/courses/[id]/thumbnail
- * 
- * Generates a signed R2 download URL for the course thumbnail
- * and redirects to it. Thumbnails are cached for 1 hour.
+ *
+ * Generates (or returns cached) signed R2 download URL for the course thumbnail
+ * and redirects to it with public Cache-Control headers.
  */
 export async function GET(
   _req: NextRequest,
@@ -19,6 +23,16 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
+
+    const cached = thumbnailCache.get(id);
+    if (cached && cached.expiresAt > Date.now()) {
+      return NextResponse.redirect(cached.url, {
+        status: 302,
+        headers: {
+          'Cache-Control': 'public, max-age=1500, s-maxage=1500, stale-while-revalidate=1800',
+        },
+      });
+    }
 
     const result = await db
       .select({ imageUrl: courses.imageUrl })
@@ -39,16 +53,23 @@ export async function GET(
 
     // If it's already a full URL (external link), redirect directly
     if (objectKey.startsWith('http://') || objectKey.startsWith('https://')) {
-      return NextResponse.redirect(objectKey, { status: 302 });
+      thumbnailCache.set(id, { url: objectKey, expiresAt: Date.now() + CACHE_TTL_MS });
+      return NextResponse.redirect(objectKey, {
+        status: 302,
+        headers: {
+          'Cache-Control': 'public, max-age=1500, s-maxage=1500, stale-while-revalidate=1800',
+        },
+      });
     }
 
     // Generate a signed R2 URL (valid for 1 hour)
     const signedUrl = await generateSignedDownloadUrl(objectKey, 3600);
+    thumbnailCache.set(id, { url: signedUrl, expiresAt: Date.now() + CACHE_TTL_MS });
 
     return NextResponse.redirect(signedUrl, {
       status: 302,
       headers: {
-        'Cache-Control': 'public, max-age=3600, s-maxage=3600',
+        'Cache-Control': 'public, max-age=1500, s-maxage=1500, stale-while-revalidate=1800',
       },
     });
   } catch (error) {

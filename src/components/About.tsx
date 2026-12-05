@@ -25,11 +25,13 @@ export const About = () => {
                 <picture>
                   <source media="(max-width: 768px)" srcSet="/about-profile-mobile.webp" />
                   <img
-                    src="/about-profile.jpeg"
+                    src="/about-profile.webp"
                     alt="Sushant Ghadge"
                     className="about-image"
                     width={400}
                     height={500}
+                    loading="lazy"
+                    decoding="async"
                     style={{
                       background: 'linear-gradient(135deg, #050A18 0%, #0A1530 50%, #0D1B40 100%)',
                       width: '100%',
