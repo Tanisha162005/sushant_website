@@ -76,14 +76,13 @@ export default async function Home() {
   const newLaunchCourse = isNewLaunchActive(NEW_LAUNCH_CONFIG)
     ? initialCourses.find((c) => c.id === NEW_LAUNCH_CONFIG.courseId) || null
     : null;
-  const featuredCourse = newLaunchCourse || (initialCourses.length > 0 ? initialCourses[0] : null);
 
   return (
     <div className="flex flex-col min-h-screen relative">
       <FloatingElements />
       <ClientSetup />
       <Navbar />
-      <Hero initialCourse={featuredCourse} />
+      <Hero />
       <NewLaunchSection course={newLaunchCourse} />
       <NewLaunchModal course={newLaunchCourse} />
       <div className="bg-glow bg-glow-1"></div>

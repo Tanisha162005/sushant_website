@@ -40,6 +40,7 @@ export const Course = ({ initialCourses = [] }: CourseProps) => {
   const [purchasedUserId, setPurchasedUserId] = useState<string | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
   const [paymentProcessing, setPaymentProcessing] = useState(false);
+  const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
   const [modalState, setModalState] = useState<ModalState>({ type: 'none' });
   const { t } = useLanguage();
   const { user, refreshUser, loading } = useAuth();
@@ -403,7 +404,7 @@ export const Course = ({ initialCourses = [] }: CourseProps) => {
 
           {courses.length > 1 ? (
             <div ref={purchaseCardRef} className="sg-courses-grid">
-              {courses.map((course) => {
+              {courses.map((course, idx) => {
                 const displayPrice = getDisplayPrice(course);
                 const originalPrice = getOriginalPrice(course);
                 const discount = originalPrice > displayPrice
@@ -413,10 +414,12 @@ export const Course = ({ initialCourses = [] }: CourseProps) => {
                 const isDownloading = downloading === course.id;
                 const isNewLaunchCourse =
                   isNewLaunchActive(NEW_LAUNCH_CONFIG) && course.id === NEW_LAUNCH_CONFIG.courseId;
+                const accentVariants = ['sg-course-card--purple', 'sg-course-card--cyan', 'sg-course-card--amber'];
+                const accentClass = accentVariants[idx % accentVariants.length];
 
                 return (
-                  <article key={course.id} className="sg-course-card">
-                    {/* Thumbnail */}
+                  <article key={course.id} className={`sg-course-card ${accentClass}`}>
+                    {/* Clean Uncropped 16:9 Thumbnail */}
                     <div className="sg-course-thumb">
                       {course.imageUrl ? (
                         <Image
@@ -424,7 +427,7 @@ export const Course = ({ initialCourses = [] }: CourseProps) => {
                           alt={course.title}
                           fill
                           sizes="(max-width: 767px) 100vw, 50vw"
-                          style={{ objectFit: 'cover' }}
+                          style={{ objectFit: 'contain' }}
                           unoptimized
                         />
                       ) : (
@@ -432,63 +435,51 @@ export const Course = ({ initialCourses = [] }: CourseProps) => {
                           No Image Available
                         </div>
                       )}
-                      {isNewLaunchCourse && (
-                        <div
-                          style={{
-                            position: 'absolute',
-                            top: '12px',
-                            left: '12px',
-                            background: 'linear-gradient(135deg, #10b981, #059669)',
-                            color: '#fff',
-                            padding: '5px 12px',
-                            borderRadius: '9999px',
-                            fontSize: '0.72rem',
-                            fontWeight: 800,
-                            letterSpacing: '0.06em',
-                            boxShadow: '0 4px 12px rgba(16, 185, 129, 0.45)',
-                          }}
-                        >
-                          ✨ {NEW_LAUNCH_CONFIG.badgeText}
-                        </div>
-                      )}
-                      <div
-                        style={{
-                          position: 'absolute',
-                          top: '12px',
-                          right: '12px',
-                          background: 'linear-gradient(90deg, #a855f7, #ec4899)',
-                          color: '#fff',
-                          padding: '5px 12px',
-                          borderRadius: '9999px',
-                          fontSize: '0.72rem',
-                          fontWeight: 700,
-                          boxShadow: '0 4px 12px rgba(0,0,0,0.45)',
-                        }}
-                      >
-                        {t('courseBadge')}
-                      </div>
                     </div>
 
-                    {/* Body: Title + Neat Structured Description + Pinned Price/CTA */}
+                    {/* Body: Badges (when New Launch) + Big Title + Clean Small Description + Price/CTA */}
                     <div className="sg-course-body">
+                      {isNewLaunchCourse && (
+                        <div className="sg-course-badges-row">
+                          <span className="sg-course-pill is-new">
+                            ✨ {NEW_LAUNCH_CONFIG.badgeText}
+                          </span>
+                        </div>
+                      )}
+
                       {renderCourseTitle(course.title)}
 
-                      <div className="sg-course-desc-box">
+                      <button
+                        type="button"
+                        className="sg-course-toggle-btn"
+                        aria-expanded={!!expandedCards[course.id]}
+                        onClick={() =>
+                          setExpandedCards((prev) => ({
+                            ...prev,
+                            [course.id]: !prev[course.id],
+                          }))
+                        }
+                      >
+                        <span>Course Syllabus &amp; Details</span>
+                        <span>{expandedCards[course.id] ? '▲' : '▼'}</span>
+                      </button>
+
+                      <div className={`sg-course-desc-box${expandedCards[course.id] ? ' is-expanded' : ''}`}>
                         {renderStructuredDescription(course.description || '')}
                       </div>
 
                       <div className="sg-course-footer">
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' }}>
-                          <span style={{ fontSize: 'clamp(1.45rem, 2.5vw, 1.8rem)', fontWeight: 900, color: '#ffffff' }}>
+                          <span className="sg-course-price">
                             ₹{displayPrice.toLocaleString()}
                           </span>
                           {originalPrice > displayPrice && (
-                            <span style={{ fontSize: '0.95rem', color: '#94a3b8', textDecoration: 'line-through' }}>
+                            <span style={{ fontSize: '0.88rem', color: '#94a3b8', textDecoration: 'line-through' }}>
                               ₹{originalPrice.toLocaleString()}
                             </span>
                           )}
                           {discount > 0 && (
-                            <span style={{ padding: '3px 10px', borderRadius: '9999px', fontSize: '0.72rem', fontWeight: 800, background: 'rgba(74, 222, 128, 0.12)', color: '#4ade80', border: '1px solid rgba(74, 222, 128, 0.25)' }}>
+                            <span style={{ padding: '3px 9px', borderRadius: '9999px', fontSize: '0.7rem', fontWeight: 800, background: 'rgba(74, 222, 128, 0.12)', color: '#4ade80', border: '1px solid rgba(74, 222, 128, 0.25)' }}>
                               {discount}% OFF
                             </span>
                           )}

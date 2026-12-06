@@ -56,11 +56,7 @@ export const HeroCourseShowcase = () => {
                   <span className="hero-course-placeholder-text">{course.title}</span>
                 </div>
               )}
-              {/* Floating badge */}
-              <div className="hero-course-live-badge">
-                <span className="hero-course-live-dot"></span>
-                {t('courseBadge')}
-              </div>
+              {/* Floating badge removed for clean thumbnail */}
             </div>
           </div>
 

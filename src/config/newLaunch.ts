@@ -4,6 +4,7 @@ export interface NewLaunchConfig {
   startDate: string;
   endDate: string;
   delayMs: number;
+  autoHideMs: number;
   frequencyHours: number;
   ctaHideDays: number;
   badgeText: string;
@@ -18,6 +19,7 @@ export const NEW_LAUNCH_CONFIG: NewLaunchConfig = {
   startDate: '2026-12-05T00:00:00+05:30',
   endDate: '2026-12-12T23:59:59+05:30',
   delayMs: 2000,
+  autoHideMs: 8000,
   frequencyHours: 24,
   ctaHideDays: 7,
   badgeText: 'NEW LAUNCH',

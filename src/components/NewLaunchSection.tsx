@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Check, Sparkles, Clock, ArrowRight } from 'lucide-react';
+import { Check, Sparkles, ArrowRight } from 'lucide-react';
 import { NEW_LAUNCH_CONFIG, isNewLaunchActive, formatOfferEndDate } from '@/config/newLaunch';
 import { useAuth } from '@/context/AuthContext';
 import type { NewLaunchCourseData } from './NewLaunchModal';
@@ -16,29 +16,10 @@ interface NewLaunchSectionProps {
   course: NewLaunchCourseData | null;
 }
 
-function getTimeLeft(endDateIso: string) {
-  const diff = new Date(endDateIso).getTime() - Date.now();
-  if (Number.isNaN(diff) || diff <= 0) return null;
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-  const minutes = Math.floor((diff / (1000 * 60)) % 60);
-  const seconds = Math.floor((diff / 1000) % 60);
-  return { days, hours, minutes, seconds };
-}
-
 export const NewLaunchSection = ({ course }: NewLaunchSectionProps) => {
   const { user } = useAuth();
-  const [countdown, setCountdown] = useState<ReturnType<typeof getTimeLeft>>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [isPurchased, setIsPurchased] = useState(false);
-
-  useEffect(() => {
-    setCountdown(getTimeLeft(NEW_LAUNCH_CONFIG.endDate));
-    const timer = setInterval(() => {
-      setCountdown(getTimeLeft(NEW_LAUNCH_CONFIG.endDate));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     if (!user || !course) {
@@ -93,28 +74,6 @@ export const NewLaunchSection = ({ course }: NewLaunchSectionProps) => {
               New Launch
             </h2>
           </div>
-
-          {countdown && (
-            <div className="sg-nl-countdown" aria-label="Launch offer countdown">
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.82rem', fontWeight: 700, color: '#fbbf24' }}>
-                <Clock style={{ width: 14, height: 14 }} />
-                Ends in:
-              </span>
-              {[
-                { label: 'D', val: countdown.days },
-                { label: 'H', val: countdown.hours },
-                { label: 'M', val: countdown.minutes },
-                { label: 'S', val: countdown.seconds },
-              ].map((item) => (
-                <span key={item.label} className="sg-nl-cd-box">
-                  <strong style={{ fontSize: '0.9rem', color: '#ffffff' }}>
-                    {String(item.val).padStart(2, '0')}
-                  </strong>
-                  <span style={{ fontSize: '0.68rem', color: '#a89ec8', marginLeft: '2px' }}>{item.label}</span>
-                </span>
-              ))}
-            </div>
-          )}
         </div>
 
         <div className="sg-nl-section-card">
@@ -127,7 +86,7 @@ export const NewLaunchSection = ({ course }: NewLaunchSectionProps) => {
               borderRadius: '18px',
               overflow: 'hidden',
               border: '1px solid rgba(255, 255, 255, 0.14)',
-              background: '#140f2d',
+              background: '#0c071a',
             }}
           >
             {course.imageUrl ? (
@@ -135,30 +94,13 @@ export const NewLaunchSection = ({ course }: NewLaunchSectionProps) => {
                 src={course.imageUrl}
                 alt={course.title}
                 loading="lazy"
-                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
               />
             ) : (
               <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8' }}>
                 🎬
               </div>
             )}
-            <span
-              style={{
-                position: 'absolute',
-                top: '12px',
-                left: '12px',
-                padding: '5px 12px',
-                borderRadius: '9999px',
-                fontSize: '0.72rem',
-                fontWeight: 800,
-                letterSpacing: '0.06em',
-                background: 'linear-gradient(135deg, #a855f7, #ec4899)',
-                color: '#ffffff',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.45)',
-              }}
-            >
-              {NEW_LAUNCH_CONFIG.badgeText}
-            </span>
           </div>
 
           {/* Content (Right on Desktop, Below on Mobile) */}
