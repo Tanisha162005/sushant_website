@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Check, Sparkles, ArrowRight } from 'lucide-react';
+import { Check, ArrowRight } from 'lucide-react';
 import { NEW_LAUNCH_CONFIG, isNewLaunchActive, formatOfferEndDate } from '@/config/newLaunch';
 import { useAuth } from '@/context/AuthContext';
 import type { NewLaunchCourseData } from './NewLaunchModal';
@@ -50,30 +50,11 @@ export const NewLaunchSection = ({ course }: NewLaunchSectionProps) => {
   return (
     <section className="sg-nl-section" id="new-launch">
       <div className="container">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '18px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                padding: '5px 12px',
-                borderRadius: '9999px',
-                fontSize: '0.74rem',
-                fontWeight: 800,
-                letterSpacing: '0.08em',
-                background: 'linear-gradient(135deg, #a855f7, #ec4899)',
-                color: '#ffffff',
-                boxShadow: '0 4px 16px rgba(168, 85, 247, 0.4)',
-              }}
-            >
-              <Sparkles style={{ width: 12, height: 12 }} />
-              NEW
-            </span>
-            <h2 style={{ fontSize: 'clamp(1.25rem, 2.5vw, 1.7rem)', fontWeight: 900, color: '#ffffff', letterSpacing: '-0.02em' }}>
-              New Launch
-            </h2>
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', marginBottom: '20px' }}>
+          <h2 className="sg-nl-section-heading">
+            <span className="sg-nl-live-dot" aria-hidden="true" />
+            <span>New Launch</span>
+          </h2>
         </div>
 
         <div className="sg-nl-section-card">

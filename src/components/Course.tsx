@@ -6,7 +6,6 @@ import { useAuth } from '@/context/AuthContext';
 import { PurchaseCard } from './PurchaseCard';
 import { CourseDetails } from './CourseDetails';
 import dynamic from 'next/dynamic';
-import { MobileStickyBuy } from './MobileStickyBuy';
 import { NEW_LAUNCH_CONFIG, isNewLaunchActive } from '@/config/newLaunch';
 import Image from 'next/image';
 
@@ -414,8 +413,11 @@ export const Course = ({ initialCourses = [] }: CourseProps) => {
                 const isDownloading = downloading === course.id;
                 const isNewLaunchCourse =
                   isNewLaunchActive(NEW_LAUNCH_CONFIG) && course.id === NEW_LAUNCH_CONFIG.courseId;
-                const accentVariants = ['sg-course-card--purple', 'sg-course-card--cyan', 'sg-course-card--amber'];
-                const accentClass = accentVariants[idx % accentVariants.length];
+                const isFoundationCourse = /foundation/i.test(course.title);
+                const nonFoundationAccents = ['sg-course-card--purple', 'sg-course-card--amber', 'sg-course-card--cyan'];
+                const accentClass = isFoundationCourse
+                  ? 'sg-course-card--blue'
+                  : nonFoundationAccents[Math.max(0, idx - 1) % nonFoundationAccents.length];
 
                 return (
                   <article key={course.id} className={`sg-course-card ${accentClass}`}>
@@ -537,19 +539,6 @@ export const Course = ({ initialCourses = [] }: CourseProps) => {
           )}
         </div>
       </section>
-
-      {/* Mobile Sticky CTA — only for featured course */}
-      {featuredCourse && (
-        <MobileStickyBuy
-          course={featuredCourse}
-          isPurchased={isFeaturedPurchased}
-          isDownloading={isFeaturedDownloading}
-          isBuying={modalState.type !== 'none'}
-          onBuyClick={() => handleBuyNow(featuredCourse)}
-          onDownloadClick={() => handleDownload(featuredCourse.id)}
-          purchaseCardRef={purchaseCardRef}
-        />
-      )}
 
       {/* ───── QUICK CHECKOUT POPUP (new / unregistered / logged-out users) ───── */}
       {modalState.type === 'auth-prompt' && (

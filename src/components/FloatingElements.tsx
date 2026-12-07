@@ -71,39 +71,39 @@ export const FloatingElements = () => {
 
       {/* Floating Hollow Square */}
       <div 
-        className="absolute opacity-20"
+        className="hidden md:block absolute opacity-20"
         data-speed="0.3"
         data-rotate="0.1"
         style={{
           width: '80px', height: '80px',
           border: '2px solid rgba(255, 255, 255, 0.4)',
           borderRadius: '16px',
-          top: '20%', left: '15%'
+          top: '20%', left: '3%'
         }}
       />
 
       {/* Floating Small Circle */}
       <div 
-        className="absolute opacity-30"
+        className="hidden md:block absolute opacity-30"
         data-speed="-0.35"
         style={{
           width: '40px', height: '40px',
           border: '2px solid rgba(255, 255, 255, 0.5)',
           borderRadius: '50%',
-          top: '50%', left: '80%'
+          top: '50%', left: '92%'
         }}
       />
 
       {/* Floating Solid Pill */}
       <div 
-        className="absolute opacity-10"
+        className="hidden md:block absolute opacity-10"
         data-speed="0.25"
         data-rotate="-0.05"
         style={{
           width: '120px', height: '40px',
           backgroundColor: 'rgba(255, 255, 255, 0.5)',
           borderRadius: '9999px',
-          top: '75%', left: '20%',
+          top: '75%', left: '3%',
           boxShadow: '0 0 20px rgba(255, 255, 255, 0.3)'
         }}
       />
