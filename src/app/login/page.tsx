@@ -4,7 +4,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
-import { Background3D } from '@/components/Background3D';
+import dynamic from 'next/dynamic';
+
+const Background3D = dynamic(
+  () => import('@/components/Background3D').then((m) => m.Background3D),
+  { ssr: false }
+);
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -25,7 +30,7 @@ export default function LoginPage() {
     setSubmitting(false);
 
     if (res.success) {
-      window.location.href = '/';
+      router.replace('/');
     } else {
       setErrorMsg(res.message || 'Login failed. Please check your credentials.');
     }
@@ -94,8 +99,6 @@ export default function LoginPage() {
         position: 'relative',
         zIndex: 10,
         boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 40px rgba(168, 85, 247, 0.1)',
-        backdropFilter: 'blur(20px)',
-        WebkitBackdropFilter: 'blur(20px)',
       }}>
         
         {/* Logo & Header */}
@@ -201,9 +204,9 @@ export default function LoginPage() {
                 border: '1px solid rgba(255, 255, 255, 0.1)',
                 background: 'rgba(255, 255, 255, 0.03)',
                 color: 'var(--text-primary)',
-                fontSize: '0.95rem',
+                fontSize: '16px',
                 outline: 'none',
-                transition: 'all 0.3s ease',
+                transition: 'border-color 0.2s ease, background-color 0.2s ease',
                 boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.2)'
               }}
               onFocus={(e) => {
@@ -246,9 +249,9 @@ export default function LoginPage() {
                 border: '1px solid rgba(255, 255, 255, 0.1)',
                 background: 'rgba(255, 255, 255, 0.03)',
                 color: 'var(--text-primary)',
-                fontSize: '0.95rem',
+                fontSize: '16px',
                 outline: 'none',
-                transition: 'all 0.3s ease',
+                transition: 'border-color 0.2s ease, background-color 0.2s ease',
                 boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.2)'
               }}
               onFocus={(e) => {

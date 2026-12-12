@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { db } from '@/db';
 import { payments, courses } from '@/db/schema';
 import { eq } from 'drizzle-orm';
@@ -141,16 +141,23 @@ export async function POST(req: NextRequest) {
       setUserTokenCookie(response, newJwt);
 
       if (checkoutSession?.isGuestCheckout && paymentRow.courseId) {
-        const courseRows = await db
-          .select({ title: courses.title })
-          .from(courses)
-          .where(eq(courses.id, paymentRow.courseId))
-          .limit(1);
-        const courseTitle = courseRows[0]?.title || 'Your Course';
-        void sendGuestPurchaseWelcomeEmail({
-          to: buyer.email,
-          name: buyer.name,
-          courseTitle,
+        const courseId = paymentRow.courseId;
+        after(async () => {
+          try {
+            const courseRows = await db
+              .select({ title: courses.title })
+              .from(courses)
+              .where(eq(courses.id, courseId))
+              .limit(1);
+            const courseTitle = courseRows[0]?.title || 'Your Course';
+            await sendGuestPurchaseWelcomeEmail({
+              to: buyer.email,
+              name: buyer.name,
+              courseTitle,
+            });
+          } catch (emailErr) {
+            logger.warn('[PaymentVerify] Guest welcome email failed:', emailErr);
+          }
         });
       }
     }

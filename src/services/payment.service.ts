@@ -8,23 +8,24 @@ import { logger } from '@/lib/logger';
 export class PaymentService {
   async createOrder(userId: string, courseId: string, clientAmount?: number) {
 
-    // 1. Verify user hasn't already purchased to prevent duplicate orders
-    const existingPurchase = await db
-      .select({ id: payments.id })
-      .from(payments)
-      .where(and(
-        eq(payments.userId, userId),
-        eq(payments.courseId, courseId),
-        eq(payments.status, 'successful')
-      ))
-      .limit(1);
+    // 1. Check existing purchase and course pricing concurrently
+    const [existingPurchase, courseRecords] = await Promise.all([
+      db
+        .select({ id: payments.id })
+        .from(payments)
+        .where(and(
+          eq(payments.userId, userId),
+          eq(payments.courseId, courseId),
+          eq(payments.status, 'successful')
+        ))
+        .limit(1),
+      db.select().from(courses).where(eq(courses.id, courseId)).limit(1),
+    ]);
 
     if (existingPurchase.length > 0) {
       throw new Error('You already have access to this course.');
     }
 
-    // 2. Look up course price from DB — server is the source of truth
-    const courseRecords = await db.select().from(courses).where(eq(courses.id, courseId)).limit(1);
     const course = courseRecords[0];
     
     if (!course) throw new Error('Course not found');

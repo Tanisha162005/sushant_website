@@ -30,12 +30,16 @@ export async function GET(req: NextRequest) {
 
   const response = NextResponse.redirect(googleAuthUrl.toString());
 
+  const isHttps =
+    req.headers.get('x-forwarded-proto') === 'https' ||
+    req.nextUrl.protocol === 'https:';
+
   // Store state in a 10-minute HTTP-only cookie for verification on callback
   response.cookies.set({
     name: 'g_oauth_state',
     value: state,
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    secure: isHttps,
     sameSite: 'lax',
     path: '/',
     maxAge: 10 * 60, // 10 minutes

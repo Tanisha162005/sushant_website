@@ -1,10 +1,14 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useLanguage } from '@/context/LanguageContext';
-import { Background3D } from '@/components/Background3D';
-import { Suspense } from 'react';
+
+const Background3D = dynamic(
+  () => import('@/components/Background3D').then((m) => m.Background3D),
+  { ssr: false }
+);
 
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
@@ -21,7 +25,7 @@ function ResetPasswordForm() {
   useEffect(() => {
     if (!token || token.length < 32) {
       setStatus('invalid');
-      setMessage(lang === 'mr' 
+      setMessage(lang === 'mr'
         ? 'हा पासवर्ड रिसेट लिंक अवैध आहे किंवा कालबाह्य झाला आहे. कृपया नवीन लिंक मागवा.'
         : 'This password reset link is invalid or has expired. Please request a new one.');
     }
@@ -60,8 +64,8 @@ function ResetPasswordForm() {
     width: '100%', padding: '14px 48px 14px 16px', borderRadius: '12px',
     border: '1px solid rgba(255, 255, 255, 0.1)',
     background: 'rgba(255, 255, 255, 0.03)',
-    color: 'var(--text-primary)', fontSize: '0.95rem',
-    outline: 'none', transition: 'all 0.3s ease',
+    color: 'var(--text-primary)', fontSize: '16px',
+    outline: 'none', transition: 'border-color 0.2s ease, background-color 0.2s ease',
     boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.2)',
   };
 
@@ -91,7 +95,6 @@ function ResetPasswordForm() {
         width: '100%', maxWidth: '440px', padding: '2.5rem 2rem', borderRadius: '24px',
         position: 'relative', zIndex: 10,
         boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 40px rgba(168, 85, 247, 0.1)',
-        backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
       }}>
         {/* Header */}
         <div style={{ marginBottom: '2rem', textAlign: 'center' }}>
@@ -268,7 +271,7 @@ function ResetPasswordForm() {
               </div>
               {confirmPassword.length > 0 && (
                 <div style={{ marginTop: '8px', fontSize: '0.75rem', color: passwordsMatch ? '#86efac' : '#fca5a5' }}>
-                  {passwordsMatch 
+                  {passwordsMatch
                     ? (lang === 'mr' ? '• पासवर्ड जुळतात ✓' : '• Passwords match ✓')
                     : (lang === 'mr' ? '• पासवर्ड जुळत नाहीत ✗' : '• Passwords do not match ✗')}
                 </div>

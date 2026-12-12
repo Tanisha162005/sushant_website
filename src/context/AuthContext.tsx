@@ -102,15 +102,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const logout = async () => {
-    try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-      localStorage.removeItem('purchased_courses');
-    } catch {
-      try {
-        localStorage.removeItem('purchased_courses');
-      } catch {}
-    }
     setUser(null);
+    try {
+      localStorage.removeItem('purchased_courses');
+    } catch {}
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', keepalive: true });
+    } catch {
+      // Cookie cleanup best-effort
+    }
   };
 
   return (

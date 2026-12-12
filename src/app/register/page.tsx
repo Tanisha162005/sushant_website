@@ -4,7 +4,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
-import { Background3D } from '@/components/Background3D';
+import dynamic from 'next/dynamic';
+
+const Background3D = dynamic(
+  () => import('@/components/Background3D').then((m) => m.Background3D),
+  { ssr: false }
+);
 
 export default function RegisterPage() {
   const [name, setName] = useState('');
@@ -37,7 +42,7 @@ export default function RegisterPage() {
     setSubmitting(false);
 
     if (res.success) {
-      window.location.href = '/';
+      router.replace('/');
     } else {
       setErrorMsg(res.message || 'Registration failed. Please try again.');
     }
@@ -106,8 +111,6 @@ export default function RegisterPage() {
         position: 'relative',
         zIndex: 10,
         boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 40px rgba(168, 85, 247, 0.1)',
-        backdropFilter: 'blur(20px)',
-        WebkitBackdropFilter: 'blur(20px)',
       }}>
         
         {/* Logo & Header */}
@@ -214,9 +217,9 @@ export default function RegisterPage() {
                 background: 'rgba(255, 255, 255, 0.04)',
                 border: '1px solid rgba(255, 255, 255, 0.08)',
                 color: '#fff',
-                fontSize: '0.95rem',
+                fontSize: '16px',
                 outline: 'none',
-                transition: 'all 0.2s',
+                transition: 'border-color 0.2s ease, background-color 0.2s ease',
               }}
             />
           </div>
@@ -248,9 +251,9 @@ export default function RegisterPage() {
                 background: 'rgba(255, 255, 255, 0.04)',
                 border: '1px solid rgba(255, 255, 255, 0.08)',
                 color: '#fff',
-                fontSize: '0.95rem',
+                fontSize: '16px',
                 outline: 'none',
-                transition: 'all 0.2s',
+                transition: 'border-color 0.2s ease, background-color 0.2s ease',
               }}
             />
           </div>
@@ -284,9 +287,9 @@ export default function RegisterPage() {
                 background: 'rgba(255, 255, 255, 0.04)',
                 border: '1px solid rgba(255, 255, 255, 0.08)',
                 color: '#fff',
-                fontSize: '0.95rem',
+                fontSize: '16px',
                 outline: 'none',
-                transition: 'all 0.2s',
+                transition: 'border-color 0.2s ease, background-color 0.2s ease',
               }}
             />
           </div>
@@ -320,9 +323,9 @@ export default function RegisterPage() {
                 background: 'rgba(255, 255, 255, 0.04)',
                 border: '1px solid rgba(255, 255, 255, 0.08)',
                 color: '#fff',
-                fontSize: '0.95rem',
+                fontSize: '16px',
                 outline: 'none',
-                transition: 'all 0.2s',
+                transition: 'border-color 0.2s ease, background-color 0.2s ease',
               }}
             />
             <button

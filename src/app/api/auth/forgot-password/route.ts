@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { UserRepository } from '@/repositories/user.repository';
 import { PasswordResetRepository } from '@/repositories/password-reset.repository';
@@ -25,20 +25,14 @@ export async function POST(req: NextRequest) {
 
     const cleanEmail = email.trim().toLowerCase();
 
-    // Rate limit by email (5 per 15 min)
-    const emailRL = await rateLimit(`forgot-pw:email:${cleanEmail}`, 5, 900);
-    if (!emailRL.success) {
-      // Still return generic message to avoid enumeration
-      return NextResponse.json(
-        { success: true, message: 'If an account exists with this email, a password reset link has been sent.' },
-        { status: 200 }
-      );
-    }
-
-    // Rate limit by IP (10 per 15 min)
+    // Rate limit by email and IP in parallel
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || req.headers.get('x-real-ip') || '127.0.0.1';
-    const ipRL = await rateLimit(`forgot-pw:ip:${ip}`, 10, 900);
-    if (!ipRL.success) {
+    const [emailRL, ipRL] = await Promise.all([
+      rateLimit(`forgot-pw:email:${cleanEmail}`, 5, 900),
+      rateLimit(`forgot-pw:ip:${ip}`, 10, 900),
+    ]);
+    if (!emailRL.success || !ipRL.success) {
+      // Still return generic message to avoid enumeration
       return NextResponse.json(
         { success: true, message: 'If an account exists with this email, a password reset link has been sent.' },
         { status: 200 }
@@ -55,8 +49,8 @@ export async function POST(req: NextRequest) {
     const user = await userRepo.findByEmail(cleanEmail);
 
     if (!user) {
-      // Add artificial delay to match timing of the success path
-      await new Promise(resolve => setTimeout(resolve, 200 + Math.random() * 300));
+      // Short jitter to match DB token write timing without blocking the UI
+      await new Promise(resolve => setTimeout(resolve, 40 + Math.random() * 60));
       logger.info('Password reset requested for non-existent email');
       return genericResponse;
     }
@@ -72,19 +66,24 @@ export async function POST(req: NextRequest) {
     // Build reset URL (only rawToken goes to the user, never the hash)
     const resetUrl = `${APP_URL}/reset-password?token=${rawToken}`;
 
-    // Send email (non-blocking — if it fails, we log but still return generic response)
-    const emailResult = await sendPasswordResetEmail({
-      to: user.email,
-      name: user.name,
-      resetUrl,
-      expiresInMinutes: RESET_TOKEN_EXPIRY_MINUTES,
+    // Dispatch reset email after sending the HTTP response so SMTP/Resend never stalls the client
+    after(async () => {
+      try {
+        const emailResult = await sendPasswordResetEmail({
+          to: user.email,
+          name: user.name,
+          resetUrl,
+          expiresInMinutes: RESET_TOKEN_EXPIRY_MINUTES,
+        });
+        if (!emailResult.success) {
+          logger.error('Failed to send password reset email', { userId: user.id });
+        } else {
+          logger.info('Password reset initiated', { userId: user.id });
+        }
+      } catch (err) {
+        logger.error('Password reset background email failed', err);
+      }
     });
-
-    if (!emailResult.success) {
-      logger.error('Failed to send password reset email', { userId: user.id });
-    } else {
-      logger.info('Password reset initiated', { userId: user.id });
-    }
 
     return genericResponse;
   } catch (error) {

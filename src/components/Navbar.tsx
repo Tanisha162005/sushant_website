@@ -26,6 +26,11 @@ export const Navbar = () => {
 
   useEffect(() => {
     let ticking = false;
+    let maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+
+    const updateBounds = () => {
+      maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    };
 
     const handleScroll = () => {
       const scrollY = window.scrollY;
@@ -35,10 +40,9 @@ export const Navbar = () => {
         return prev;
       });
 
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const progress = docHeight > 0 ? (scrollY / docHeight) * 100 : 0;
+      const progress = maxScroll > 0 ? Math.min(1, Math.max(0, scrollY / maxScroll)) : 0;
       if (progressBarRef.current) {
-        progressBarRef.current.style.width = `${progress}%`;
+        progressBarRef.current.style.transform = `scaleX(${progress})`;
       }
 
       ticking = false;
@@ -52,9 +56,16 @@ export const Navbar = () => {
     };
 
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', updateBounds, { passive: true });
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateBounds) : null;
+    ro?.observe(document.documentElement);
     handleScroll();
 
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', updateBounds);
+      ro?.disconnect();
+    };
   }, []);
 
   useEffect(() => {
@@ -94,7 +105,7 @@ export const Navbar = () => {
   return (
     <>
       {/* Scroll Progress Bar */}
-      <div ref={progressBarRef} className="scroll-progress-bar" style={{ width: '0%' }} />
+      <div ref={progressBarRef} className="scroll-progress-bar" style={{ transform: 'scaleX(0)' }} />
 
       <nav className="sg-navbar-outer">
         <div className={`sg-navbar-pill${scrolled ? ' is-scrolled' : ''}`}>

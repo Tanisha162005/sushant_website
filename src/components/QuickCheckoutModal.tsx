@@ -2,8 +2,49 @@
 
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useRouter } from 'next/navigation';
 import { X, Lock, ShieldCheck, CheckCircle2, AlertCircle, RotateCcw } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+
+type RazorpayConstructor = new (opts: unknown) => {
+  open: () => void;
+  on: (event: string, cb: (resp: unknown) => void) => void;
+};
+
+function ensureRazorpayLoaded(): Promise<RazorpayConstructor | null> {
+  if (typeof window === 'undefined') return Promise.resolve(null);
+  const existing = (window as unknown as { Razorpay?: RazorpayConstructor }).Razorpay;
+  if (existing) return Promise.resolve(existing);
+
+  return new Promise((resolve) => {
+    const scriptId = 'razorpay-checkout-sdk';
+    const existingScript = document.getElementById(scriptId) as HTMLScriptElement | null;
+    if (existingScript) {
+      const checkInterval = setInterval(() => {
+        const rzp = (window as unknown as { Razorpay?: RazorpayConstructor }).Razorpay;
+        if (rzp) {
+          clearInterval(checkInterval);
+          resolve(rzp);
+        }
+      }, 80);
+      setTimeout(() => {
+        clearInterval(checkInterval);
+        resolve((window as unknown as { Razorpay?: RazorpayConstructor }).Razorpay || null);
+      }, 6000);
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.id = scriptId;
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => {
+      resolve((window as unknown as { Razorpay?: RazorpayConstructor }).Razorpay || null);
+    };
+    script.onerror = () => resolve(null);
+    document.body.appendChild(script);
+  });
+}
 
 export interface QuickCheckoutCourse {
   id: string;
@@ -29,6 +70,7 @@ function extractTenDigits(raw: string | null | undefined): string {
 
 export const QuickCheckoutModal = ({ course, onClose, onSuccess }: QuickCheckoutModalProps) => {
   const { user, refreshUser } = useAuth();
+  const router = useRouter();
   const [mounted, setMounted] = useState(false);
 
   const [name, setName] = useState(user?.name || '');
@@ -44,6 +86,7 @@ export const QuickCheckoutModal = ({ course, onClose, onSuccess }: QuickCheckout
 
   useEffect(() => {
     setMounted(true);
+    void ensureRazorpayLoaded();
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
@@ -126,18 +169,10 @@ export const QuickCheckoutModal = ({ course, onClose, onSuccess }: QuickCheckout
         setExistingAccountNotice(true);
       }
 
-      const RazorpayCtor = (
-        window as unknown as Record<
-          string,
-          new (opts: unknown) => {
-            open: () => void;
-            on: (event: string, cb: (resp: unknown) => void) => void;
-          }
-        >
-      ).Razorpay;
+      const RazorpayCtor = await ensureRazorpayLoaded();
 
       if (!RazorpayCtor) {
-        setStatusMsg('Payment gateway is still loading. Please try again in a second.');
+        setStatusMsg('Unable to load payment gateway. Please check your connection and try again.');
         setProcessing(false);
         return;
       }
@@ -183,7 +218,8 @@ export const QuickCheckoutModal = ({ course, onClose, onSuccess }: QuickCheckout
               }
               await refreshUser();
               onSuccess?.(course.id);
-              window.location.href = '/dashboard?tab=downloads&payment_success=true';
+              onClose();
+              router.push('/dashboard?tab=downloads&payment_success=true');
             } else {
               setPaymentFailed(true);
               setStatusMsg(verifyData.message || 'Payment verification failed, try again.');
@@ -252,9 +288,7 @@ export const QuickCheckoutModal = ({ course, onClose, onSuccess }: QuickCheckout
         position: 'fixed',
         inset: 0,
         zIndex: 2000,
-        backgroundColor: 'rgba(5, 7, 15, 0.82)',
-        backdropFilter: 'blur(10px)',
-        WebkitBackdropFilter: 'blur(10px)',
+        backgroundColor: 'rgba(5, 7, 15, 0.88)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -424,7 +458,8 @@ export const QuickCheckoutModal = ({ course, onClose, onSuccess }: QuickCheckout
                   <button
                     type="button"
                     onClick={() => {
-                      window.location.href = user ? '/dashboard?tab=downloads' : '/login';
+                      onClose();
+                      router.push(user ? '/dashboard?tab=downloads' : '/login');
                     }}
                     style={{
                       alignSelf: 'flex-start',
@@ -555,7 +590,7 @@ export const QuickCheckoutModal = ({ course, onClose, onSuccess }: QuickCheckout
                     inputMode="numeric"
                     autoComplete="tel-national"
                     maxLength={10}
-                    placeholder="9876543210"
+                    placeholder="Enter phone number"
                     value={phone}
                     onChange={(e) => {
                       const digits = e.target.value.replace(/\D/g, '').slice(0, 10);

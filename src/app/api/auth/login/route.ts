@@ -73,12 +73,16 @@ export async function POST(req: NextRequest) {
       { status: 200 }
     );
 
+    const isHttps =
+      req.headers.get('x-forwarded-proto') === 'https' ||
+      req.nextUrl.protocol === 'https:';
+
     response.cookies.set({
       name: 'user_token',
       value: token,
       httpOnly: true,
-      secure: true,
-      sameSite: 'none',
+      secure: isHttps,
+      sameSite: 'lax',
       path: '/',
       maxAge: 60 * 60 * 24 * 7, // 7 days
     });

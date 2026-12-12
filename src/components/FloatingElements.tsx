@@ -10,7 +10,10 @@ export const FloatingElements = () => {
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isSmallOrTouch = window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches;
-    if (prefersReducedMotion || isSmallOrTouch) return;
+    if (prefersReducedMotion || isSmallOrTouch) {
+      container.style.display = 'none';
+      return;
+    }
 
     const items = Array.from(container.querySelectorAll<HTMLElement>('[data-speed]')).map((el) => ({
       el,

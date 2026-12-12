@@ -113,13 +113,17 @@ export async function GET(req: NextRequest) {
         headers: { 'Content-Type': 'text/html' },
       }
     );
+    const isHttps =
+      req.headers.get('x-forwarded-proto') === 'https' ||
+      req.nextUrl.protocol === 'https:';
+
     response.cookies.delete('g_oauth_state');
     response.cookies.set({
       name: 'user_token',
       value: token,
       httpOnly: true,
-      secure: true,
-      sameSite: 'none',
+      secure: isHttps,
+      sameSite: 'lax',
       path: '/',
       maxAge: 60 * 60 * 24 * 7, // 7 days
     });

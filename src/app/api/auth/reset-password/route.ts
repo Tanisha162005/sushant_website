@@ -67,14 +67,12 @@ export async function POST(req: NextRequest) {
     // Hash new password with bcrypt (matching existing registration flow)
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Update user password + set passwordChangedAt
-    await userRepo.updatePassword(user.id, hashedPassword);
-
-    // Mark this token as used (single-use enforcement)
-    await resetRepo.markTokenUsed(resetRecord.id);
-
-    // Invalidate all other reset tokens for this user
-    await resetRepo.invalidateAllForUser(user.id);
+    // Update password, consume token, and revoke remaining tokens concurrently
+    await Promise.all([
+      userRepo.updatePassword(user.id, hashedPassword),
+      resetRepo.markTokenUsed(resetRecord.id),
+      resetRepo.invalidateAllForUser(user.id),
+    ]);
 
     logger.info('Password reset completed', { userId: user.id });
 
